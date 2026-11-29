@@ -46,6 +46,17 @@ def build_mysql_uri():
     return url.render_as_string(hide_password=False)
 
 
+def build_engine_options():
+    """Connection pool settings, plus TLS for cloud databases (e.g. TiDB Cloud) when DB_SSL=true."""
+    options = {"pool_pre_ping": True, "pool_recycle": 280}
+    if _env_bool("DB_SSL", False):
+        import certifi
+
+        # Verify the server certificate against Mozilla's CA bundle (works on Windows, Linux and Vercel).
+        options["connect_args"] = {"ssl": {"ca": certifi.where()}}
+    return options
+
+
 class BaseConfig:
     SECRET_KEY = os.getenv("SECRET_KEY")
     JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY")
@@ -66,7 +77,7 @@ class BaseConfig:
     SQLALCHEMY_DATABASE_URI = build_mysql_uri()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     # pool_pre_ping: detect dropped connections; pool_recycle: avoid MySQL's idle timeout.
-    SQLALCHEMY_ENGINE_OPTIONS = {"pool_pre_ping": True, "pool_recycle": 280}
+    SQLALCHEMY_ENGINE_OPTIONS = build_engine_options()
 
     CORS_ORIGINS = _env_list("CORS_ORIGINS", "http://localhost:5173")
 
