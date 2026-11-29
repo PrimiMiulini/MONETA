@@ -1,6 +1,6 @@
 <script setup>
 import { Pencil, Plus, Trash2, Wallet } from 'lucide-vue-next'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
 import AccountForm from '@/components/AccountForm.vue'
@@ -12,12 +12,14 @@ import LoadingState from '@/components/LoadingState.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { useToast } from '@/composables/useToast'
 import { accountsApi } from '@/services/finance'
+import { useQuickAdd } from '@/composables/useQuickAdd'
 import { t } from '@/i18n'
 import { formatIDR, sumMoney } from '@/utils/format'
 
 const route = useRoute()
 const router = useRouter()
 const toast = useToast()
+const { savedCount } = useQuickAdd()
 
 const accounts = ref([])
 const loading = ref(true)
@@ -39,6 +41,8 @@ async function load() {
     loading.value = false
   }
 }
+
+watch(savedCount, load)
 
 onMounted(async () => {
   await load()

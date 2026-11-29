@@ -149,6 +149,11 @@ export default {
     deleteMessage: "{amount} on {date} will be removed and balances recalculated. This can't be undone.",
     deleteConfirm: 'Delete transaction',
   },
+  quickAdd: {
+    button: 'Add transaction',
+    shortcut: 'Shortcut: press N',
+    savedNext: 'Saved. Add the next one.',
+  },
   transactionForm: {
     addTitle: 'Add transaction',
     editTitle: 'Edit transaction',
@@ -165,6 +170,10 @@ export default {
     categoryError: 'Choose a category.',
     dateError: 'Choose a date.',
     submit: 'Add transaction',
+    save: 'Save',
+    saveAndAdd: 'Save & add another',
+    quickAmounts: 'Quick amounts',
+    thousands: '{n}k',
   },
   accounts: {
     title: 'Accounts',

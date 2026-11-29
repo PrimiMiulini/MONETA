@@ -1,13 +1,15 @@
 <script setup>
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, nextTick, reactive, ref, watch } from 'vue'
 
-import { transactionsApi } from '@/services/finance'
+import { categoryUsage, lastChoice, remember } from '@/composables/transactionMemory'
 import { t } from '@/i18n'
 import { categoryName } from '@/i18n/categories'
+import { transactionsApi } from '@/services/finance'
 import { amountToInput, parseAmountInput, todayISO } from '@/utils/format'
 
 import AmountInput from './AmountInput.vue'
 import BaseModal from './BaseModal.vue'
+import ChoiceChips from './ChoiceChips.vue'
 import FormField from './FormField.vue'
 import SegmentedControl from './SegmentedControl.vue'
 
@@ -17,7 +19,10 @@ const props = defineProps({
   accounts: { type: Array, required: true },
   categories: { type: Array, required: true },
 })
+// saved(transaction, { another }) — another = true when the user wants to keep adding
 const emit = defineEmits(['close', 'saved'])
+
+const QUICK_AMOUNTS = [5000, 10000, 20000, 50000, 100000]
 
 const TYPES = computed(() => [
   { value: 'expense', label: t('common.expense') },
@@ -28,34 +33,77 @@ const form = reactive({ type: 'expense', amount: '', account_id: '', category_id
 const errors = ref({})
 const formError = ref('')
 const saving = ref(false)
+const usage = ref({}) // snapshot taken when the form opens, so chips don't jump around while choosing
 
-const categoryOptions = computed(() => props.categories.filter((category) => category.type === form.type))
+const isCreate = computed(() => !props.transaction)
+
+const accountOptions = computed(() => props.accounts.map((a) => ({ value: a.id, label: a.account_name })))
+
+// Most-used categories first, then alphabetical.
+const categoryOptions = computed(() =>
+  props.categories
+    .filter((c) => c.type === form.type)
+    .map((c) => ({ value: c.id, label: categoryName(c), uses: usage.value[c.id] ?? 0 }))
+    .sort((a, b) => b.uses - a.uses || a.label.localeCompare(b.label)),
+)
+
+function rememberedFor(type) {
+  const last = lastChoice(type)
+  return {
+    account_id: props.accounts.some((a) => a.id === last.account_id) ? last.account_id : null,
+    category_id: props.categories.some((c) => c.id === last.category_id && c.type === type) ? last.category_id : '',
+  }
+}
 
 watch(
   () => props.open,
-  (open) => {
+  async (open) => {
     if (!open) return
     errors.value = {}
     formError.value = ''
-    const t = props.transaction
-    form.type = t?.type ?? 'expense'
-    form.amount = t ? amountToInput(t.amount) : ''
-    form.account_id = t?.account.id ?? props.accounts[0]?.id ?? ''
-    form.category_id = t?.category.id ?? ''
-    form.transaction_date = t?.transaction_date ?? todayISO()
-    form.description = t?.description ?? ''
+    usage.value = categoryUsage()
+    const tx = props.transaction
+    if (tx) {
+      Object.assign(form, {
+        type: tx.type,
+        amount: amountToInput(tx.amount),
+        account_id: tx.account.id,
+        category_id: tx.category.id,
+        transaction_date: tx.transaction_date,
+        description: tx.description ?? '',
+      })
+      return
+    }
+    const remembered = rememberedFor('expense')
+    Object.assign(form, {
+      type: 'expense',
+      amount: '',
+      account_id: remembered.account_id ?? props.accounts[0]?.id ?? '',
+      category_id: remembered.category_id,
+      transaction_date: todayISO(),
+      description: '',
+    })
   },
 )
 
-// Switching income/expense clears a category that no longer fits.
-watch(
-  () => form.type,
-  () => {
-    if (!categoryOptions.value.some((category) => category.id === form.category_id)) form.category_id = ''
-  },
-)
+// Switching income/expense loads what was used last time for that type.
+function changeType(type) {
+  form.type = type
+  const remembered = rememberedFor(type)
+  if (isCreate.value && remembered.account_id) form.account_id = remembered.account_id
+  form.category_id = remembered.category_id
+}
 
-async function submit() {
+function setQuickAmount(value) {
+  form.amount = String(value)
+  errors.value = { ...errors.value, amount: undefined }
+}
+
+function quickLabel(value) {
+  return t('transactionForm.thousands', { n: value / 1000 })
+}
+
+async function submit(another = false) {
   errors.value = {}
   formError.value = ''
   const amount = parseAmountInput(form.amount)
@@ -79,10 +127,18 @@ async function submit() {
     description: form.description,
   }
   try {
-    const data = props.transaction
-      ? await transactionsApi.update(props.transaction.id, body)
-      : await transactionsApi.create(body)
-    emit('saved', data.transaction)
+    const data = isCreate.value
+      ? await transactionsApi.create(body)
+      : await transactionsApi.update(props.transaction.id, body)
+    remember(body)
+    emit('saved', data.transaction, { another })
+    if (another) {
+      // Keep type, account, category and date; clear what changes every time.
+      form.amount = ''
+      form.description = ''
+      await nextTick()
+      document.getElementById('tx-amount')?.focus()
+    }
   } catch (error) {
     errors.value = error.details || {}
     if (!Object.keys(errors.value).length) formError.value = error.message
@@ -94,43 +150,72 @@ async function submit() {
 
 <template>
   <BaseModal :open="open" :title="transaction ? t('transactionForm.editTitle') : t('transactionForm.addTitle')" @close="emit('close')">
-    <p v-if="!accounts.length" class="text-sm text-muted">
-      {{ t('transactionForm.needAccount') }}
-    </p>
-    <form v-else class="space-y-4" novalidate @submit.prevent="submit">
-      <SegmentedControl v-model="form.type" :options="TYPES" :label="t('transactions.typeLabel')" />
+    <div v-if="!accounts.length" class="text-sm text-muted space-y-4">
+      <p>{{ t('transactionForm.needAccount') }}</p>
+      <RouterLink :to="{ name: 'accounts', query: { new: '1' } }" class="btn-primary" @click="emit('close')">
+        {{ t('accounts.add') }}
+      </RouterLink>
+    </div>
+    <form v-else class="space-y-5" novalidate @submit.prevent="submit(false)">
+      <SegmentedControl :model-value="form.type" :options="TYPES" :label="t('transactions.typeLabel')" @update:model-value="changeType" />
 
       <FormField :label="t('transactionForm.amount')" for="tx-amount" :error="errors.amount">
-        <AmountInput id="tx-amount" v-model="form.amount" :invalid="!!errors.amount" />
+        <AmountInput id="tx-amount" v-model="form.amount" :invalid="!!errors.amount" autofocus />
+        <div v-if="form.type === 'expense'" class="flex flex-wrap gap-1.5 mt-2" :aria-label="t('transactionForm.quickAmounts')" role="group">
+          <button
+            v-for="value in QUICK_AMOUNTS"
+            :key="value"
+            type="button"
+            class="h-7 px-2.5 rounded-full bg-surface-2 text-xs font-semibold text-muted hover:text-ink cursor-pointer num"
+            @click="setQuickAmount(value)"
+          >
+            {{ quickLabel(value) }}
+          </button>
+        </div>
       </FormField>
 
-      <div class="grid sm:grid-cols-2 gap-4">
-        <FormField :label="t('transactionForm.account')" for="tx-account" :error="errors.account_id">
-          <select id="tx-account" v-model="form.account_id" class="input" :class="{ 'input-error': errors.account_id }">
-            <option v-for="account in accounts" :key="account.id" :value="account.id">{{ account.account_name }}</option>
-          </select>
+      <div>
+        <p id="tx-category-label" class="label">{{ t('transactionForm.category') }}</p>
+        <ChoiceChips
+          v-model="form.category_id"
+          :options="categoryOptions"
+          :label="t('transactionForm.category')"
+          label-id="tx-category-label"
+          :invalid="!!errors.category_id"
+        />
+        <p v-if="errors.category_id" class="text-xs text-danger mt-1.5">{{ errors.category_id }}</p>
+      </div>
+
+      <div>
+        <p id="tx-account-label" class="label">{{ t('transactionForm.account') }}</p>
+        <ChoiceChips
+          v-model="form.account_id"
+          :options="accountOptions"
+          :label="t('transactionForm.account')"
+          label-id="tx-account-label"
+          :invalid="!!errors.account_id"
+        />
+        <p v-if="errors.account_id" class="text-xs text-danger mt-1.5">{{ errors.account_id }}</p>
+      </div>
+
+      <div class="grid sm:grid-cols-[11rem_1fr] gap-4">
+        <FormField :label="t('transactionForm.date')" for="tx-date" :error="errors.transaction_date">
+          <input id="tx-date" v-model="form.transaction_date" type="date" class="input" :class="{ 'input-error': errors.transaction_date }" />
         </FormField>
-        <FormField :label="t('transactionForm.category')" for="tx-category" :error="errors.category_id">
-          <select id="tx-category" v-model="form.category_id" class="input" :class="{ 'input-error': errors.category_id }">
-            <option value="" disabled>{{ t('transactionForm.chooseCategory') }}</option>
-            <option v-for="category in categoryOptions" :key="category.id" :value="category.id">{{ categoryName(category) }}</option>
-          </select>
+        <FormField :label="t('transactionForm.description')" for="tx-description" :error="errors.description" :hint="t('common.optional')">
+          <input id="tx-description" v-model="form.description" class="input" maxlength="255" :placeholder="t('transactionForm.descriptionPlaceholder')" />
         </FormField>
       </div>
 
-      <FormField :label="t('transactionForm.date')" for="tx-date" :error="errors.transaction_date">
-        <input id="tx-date" v-model="form.transaction_date" type="date" class="input" :class="{ 'input-error': errors.transaction_date }" />
-      </FormField>
-
-      <FormField :label="t('transactionForm.description')" for="tx-description" :error="errors.description" :hint="t('common.optional')">
-        <input id="tx-description" v-model="form.description" class="input" maxlength="255" :placeholder="t('transactionForm.descriptionPlaceholder')" />
-      </FormField>
-
       <p v-if="formError" class="text-sm text-danger" role="alert">{{ formError }}</p>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" class="btn-secondary" @click="emit('close')">{{ t('common.cancel') }}</button>
+      <!-- Sticky so Save is always reachable on a phone without scrolling -->
+      <div class="sticky bottom-0 -mx-5 -mb-5 px-5 py-3 bg-surface border-t border-line flex flex-wrap justify-end gap-2">
+        <button type="button" class="btn-ghost hidden sm:inline-flex" @click="emit('close')">{{ t('common.cancel') }}</button>
+        <button v-if="isCreate" type="button" class="btn-secondary" :disabled="saving" @click="submit(true)">
+          {{ t('transactionForm.saveAndAdd') }}
+        </button>
         <button type="submit" class="btn-primary" :disabled="saving">
-          {{ saving ? t('common.saving') : transaction ? t('common.saveChanges') : t('transactionForm.submit') }}
+          {{ saving ? t('common.saving') : transaction ? t('common.saveChanges') : t('transactionForm.save') }}
         </button>
       </div>
     </form>

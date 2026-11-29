@@ -11,6 +11,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import { CUSTOM_START, TEMPLATES, bucketsFromTemplate } from '@/budget/templates'
 import { colorForSlot, useChartColors } from '@/composables/chartColors'
 import { useToast } from '@/composables/useToast'
+import { useQuickAdd } from '@/composables/useQuickAdd'
 import { t } from '@/i18n'
 import { categoryName } from '@/i18n/categories'
 import { budgetApi, categoriesApi } from '@/services/finance'
@@ -18,6 +19,7 @@ import { currentMonth, formatIDR, monthLabel } from '@/utils/format'
 
 const toast = useToast()
 const colors = useChartColors()
+const { savedCount } = useQuickAdd()
 
 const month = ref(currentMonth())
 const plan = ref(null)
@@ -48,6 +50,7 @@ async function load() {
   }
 }
 watch(month, load, { immediate: true })
+watch(savedCount, load)
 
 function startFromTemplate(template) {
   editing.value = { template: template.key, monthly_income: null, buckets: bucketsFromTemplate(template, categories.value) }

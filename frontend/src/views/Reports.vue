@@ -11,6 +11,7 @@ import MonthSwitcher from '@/components/MonthSwitcher.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import { slotMap } from '@/composables/chartColors'
+import { useQuickAdd } from '@/composables/useQuickAdd'
 import { t } from '@/i18n'
 import { categoriesApi, dashboardApi } from '@/services/finance'
 import { currentMonth, formatIDR, monthLabel, sumMoney } from '@/utils/format'
@@ -63,6 +64,7 @@ async function load() {
 }
 
 watch([endMonth, range, breakdownType], load, { immediate: true })
+watch(useQuickAdd().savedCount, load)
 </script>
 
 <template>

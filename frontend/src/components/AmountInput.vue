@@ -6,6 +6,7 @@ import { formatIDR, parseAmountInput } from '@/utils/format'
 defineProps({
   id: { type: String, required: true },
   invalid: { type: Boolean, default: false },
+  autofocus: { type: Boolean, default: false },
 })
 const model = defineModel({ type: String, default: '' })
 const parsed = computed(() => parseAmountInput(model.value))
@@ -26,6 +27,7 @@ const parsed = computed(() => parseAmountInput(model.value))
         :class="{ 'input-error': invalid }"
         :aria-invalid="invalid"
         :aria-describedby="invalid ? `${id}-error` : undefined"
+        :data-autofocus="autofocus || undefined"
       />
     </div>
     <p v-if="model && parsed" class="text-xs text-muted mt-1.5 num">{{ formatIDR(parsed) }}</p>

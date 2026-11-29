@@ -28,7 +28,9 @@ watch(
       document.addEventListener('keydown', onKeydown)
       document.body.style.overflow = 'hidden'
       await nextTick()
-      const first = dialog.value?.querySelector('input, select, textarea, button:not([data-close])')
+      const first =
+        dialog.value?.querySelector('[data-autofocus]') ??
+        dialog.value?.querySelector('input, select, textarea, button:not([data-close])')
       first?.focus()
     } else {
       document.removeEventListener('keydown', onKeydown)

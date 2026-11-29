@@ -10,16 +10,15 @@ import LiquidAssetsHero from '@/components/LiquidAssetsHero.vue'
 import LoadingState from '@/components/LoadingState.vue'
 import MonthSwitcher from '@/components/MonthSwitcher.vue'
 import PageHeader from '@/components/PageHeader.vue'
-import TransactionForm from '@/components/TransactionForm.vue'
 import TransactionRow from '@/components/TransactionRow.vue'
 import { slotMap } from '@/composables/chartColors'
-import { useToast } from '@/composables/useToast'
+import { useQuickAdd } from '@/composables/useQuickAdd'
 import { t } from '@/i18n'
 import { session } from '@/services/auth'
 import { categoriesApi, dashboardApi, transactionsApi } from '@/services/finance'
 import { currentMonth, formatIDR, monthLabel } from '@/utils/format'
 
-const toast = useToast()
+const quick = useQuickAdd()
 const month = ref(currentMonth())
 const loading = ref(true)
 const error = ref('')
@@ -28,7 +27,6 @@ const breakdown = ref(null)
 const trend = ref([])
 const recent = ref([])
 const categories = ref([])
-const formOpen = ref(false)
 
 const expenseSlots = computed(() => slotMap(categories.value.filter((c) => c.type === 'expense')))
 const firstName = computed(() => session.user?.name?.split(' ')[0] ?? '')
@@ -58,18 +56,13 @@ async function load() {
 }
 
 watch(month, load, { immediate: true })
-
-function onSaved() {
-  formOpen.value = false
-  toast.success(t('dashboard.added'))
-  load()
-}
+watch(quick.savedCount, load)
 </script>
 
 <template>
   <PageHeader :title="firstName ? t('dashboard.greeting', { name: firstName }) : t('nav.dashboard')" :subtitle="t('dashboard.subtitle')">
     <MonthSwitcher v-model="month" />
-    <button v-if="summary?.accounts.length" class="btn-primary" @click="formOpen = true">
+    <button v-if="summary?.accounts.length" class="btn-primary hidden sm:inline-flex" @click="quick.open()">
       <Plus class="size-4" /> {{ t('dashboard.addTransaction') }}
     </button>
   </PageHeader>
@@ -145,16 +138,9 @@ function onSaved() {
       </ul>
       <EmptyState v-else :title="t('dashboard.nothingTitle')" :text="t('dashboard.nothingText')">
         <template #icon><ReceiptText class="size-5" /></template>
-        <button class="btn-primary" @click="formOpen = true"><Plus class="size-4" /> {{ t('dashboard.addTransaction') }}</button>
+        <button class="btn-primary" @click="quick.open()"><Plus class="size-4" /> {{ t('dashboard.addTransaction') }}</button>
       </EmptyState>
     </section>
   </div>
 
-  <TransactionForm
-    :open="formOpen"
-    :accounts="summary?.accounts ?? []"
-    :categories="categories"
-    @close="formOpen = false"
-    @saved="onSaved"
-  />
 </template>

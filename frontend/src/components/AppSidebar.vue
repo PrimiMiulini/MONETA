@@ -1,12 +1,12 @@
 <script setup>
-import { ArrowLeftRight, ChartColumn, ChartPie, LayoutDashboard, LogOut, Settings, Wallet } from 'lucide-vue-next'
+import { ArrowLeftRight, ChartColumn, ChartPie, LayoutDashboard, LogOut, Plus, Settings, Wallet } from 'lucide-vue-next'
 
 import { t } from '@/i18n'
 import { session } from '@/services/auth'
 
 import BrandMark from './BrandMark.vue'
 
-const emit = defineEmits(['navigate', 'logout'])
+const emit = defineEmits(['navigate', 'logout', 'add'])
 
 const links = [
   { name: 'dashboard', icon: LayoutDashboard },
@@ -36,6 +36,10 @@ const links = [
         </RouterLink>
       </li>
     </ul>
+    <button class="btn-primary h-12 w-full mt-6 whitespace-nowrap" @click="emit('add')">
+      <Plus class="size-5" /> {{ t('quickAdd.button') }}
+      <kbd class="hidden lg:inline ml-auto rounded border border-current/30 px-1.5 text-[11px] font-semibold opacity-60" :title="t('quickAdd.shortcut')">N</kbd>
+    </button>
     <div class="mt-auto border-t border-line pt-4 px-1">
       <p class="text-sm font-semibold truncate px-2">{{ session.user?.name }}</p>
       <p class="text-xs text-muted truncate px-2">{{ session.user?.email }}</p>

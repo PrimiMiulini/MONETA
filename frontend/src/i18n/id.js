@@ -149,6 +149,11 @@ export default {
     deleteMessage: '{amount} pada {date} akan dihapus dan saldo dihitung ulang. Tindakan ini tidak bisa dibatalkan.',
     deleteConfirm: 'Hapus transaksi',
   },
+  quickAdd: {
+    button: 'Tambah transaksi',
+    shortcut: 'Pintasan: tekan N',
+    savedNext: 'Tersimpan. Lanjut catat berikutnya.',
+  },
   transactionForm: {
     addTitle: 'Tambah transaksi',
     editTitle: 'Ubah transaksi',
@@ -165,6 +170,10 @@ export default {
     categoryError: 'Pilih kategori.',
     dateError: 'Pilih tanggal.',
     submit: 'Tambah transaksi',
+    save: 'Simpan',
+    saveAndAdd: 'Simpan & tambah lagi',
+    quickAmounts: 'Nominal cepat',
+    thousands: '{n}rb',
   },
   accounts: {
     title: 'Akun',

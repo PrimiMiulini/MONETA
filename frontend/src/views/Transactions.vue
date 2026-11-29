@@ -10,6 +10,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import TransactionForm from '@/components/TransactionForm.vue'
 import TransactionRow from '@/components/TransactionRow.vue'
+import { useQuickAdd } from '@/composables/useQuickAdd'
 import { useToast } from '@/composables/useToast'
 import { t } from '@/i18n'
 import { categoryName } from '@/i18n/categories'
@@ -17,6 +18,7 @@ import { accountsApi, categoriesApi, transactionsApi } from '@/services/finance'
 import { currentMonth, formatDate, formatIDR } from '@/utils/format'
 
 const toast = useToast()
+const quick = useQuickAdd()
 
 const filters = reactive({ month: currentMonth(), type: '', account_id: '', category_id: '' })
 const page = ref(1)
@@ -82,17 +84,17 @@ watch(
   { deep: true, immediate: true },
 )
 watch(page, load)
+watch(quick.savedCount, load)
 
 function openCreate() {
-  editing.value = null
-  formOpen.value = true
+  quick.open()
 }
 function openEdit(tx) {
   editing.value = tx
   formOpen.value = true
 }
 function onSaved() {
-  toast.success(editing.value ? t('transactions.updated') : t('transactions.added'))
+  toast.success(t('transactions.updated'))
   formOpen.value = false
   load()
 }
@@ -119,7 +121,7 @@ function clearFilters() {
 
 <template>
   <PageHeader :title="t('transactions.title')" :subtitle="t('transactions.subtitle')">
-    <button class="btn-primary" :disabled="!accounts.length" @click="openCreate"><Plus class="size-4" /> {{ t('transactions.add') }}</button>
+    <button class="btn-primary hidden sm:inline-flex" :disabled="!accounts.length" @click="openCreate"><Plus class="size-4" /> {{ t('transactions.add') }}</button>
   </PageHeader>
 
   <section class="panel p-4 mb-4 flex flex-wrap items-end gap-3" :aria-label="t('transactions.filters')">
