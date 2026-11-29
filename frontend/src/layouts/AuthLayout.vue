@@ -1,16 +1,20 @@
 <script setup>
+import { computed } from 'vue'
+
 import BrandMark from '@/components/BrandMark.vue'
+import LanguageSwitch from '@/components/LanguageSwitch.vue'
 import ThemeToggle from '@/components/ThemeToggle.vue'
+import { t } from '@/i18n'
 
 defineProps({ title: { type: String, required: true }, subtitle: { type: String, default: '' } })
 
 // Purely illustrative account split for the brand panel; no amounts are shown.
-const illustration = [
-  { name: 'Bank', width: 46, color: '#e7e9ea' },
-  { name: 'Savings', width: 30, color: '#a6abaf' },
-  { name: 'E-wallet', width: 14, color: '#71767b' },
-  { name: 'Cash', width: 10, color: '#3e4144' },
-]
+const illustration = computed(() => [
+  { name: t('auth.illustration.bank'), width: 46, color: '#e7e9ea' },
+  { name: t('auth.illustration.savings'), width: 30, color: '#a6abaf' },
+  { name: t('auth.illustration.ewallet'), width: 14, color: '#71767b' },
+  { name: t('auth.illustration.cash'), width: 10, color: '#3e4144' },
+])
 </script>
 
 <template>
@@ -18,10 +22,9 @@ const illustration = [
     <section class="hidden lg:flex flex-col justify-between bg-black text-[#e7e9ea] p-12 xl:p-16 dark:border-r dark:border-line">
       <BrandMark size="lg" class="dark" />
       <div class="max-w-lg">
-        <h1 class="text-5xl xl:text-6xl font-extrabold leading-[1.05] tracking-tight">Take Control of Your Money.</h1>
+        <h1 class="text-5xl xl:text-6xl font-extrabold leading-[1.05] tracking-tight">{{ t('auth.tagline') }}</h1>
         <p class="mt-6 text-lg text-[#71767b] leading-relaxed">
-          Every bank account, wallet and e-wallet in one place. Record what comes in and what goes out, and always know
-          where your rupiah went.
+          {{ t('auth.pitch') }}
         </p>
         <div class="mt-12">
           <div class="flex h-3 gap-0.5 rounded-full overflow-hidden">
@@ -39,13 +42,13 @@ const illustration = [
           </div>
         </div>
       </div>
-      <p class="text-sm text-[#536471]">Amounts in Indonesian Rupiah.</p>
+      <p class="text-sm text-[#536471]">{{ t('auth.currencyNote') }}</p>
     </section>
 
     <section class="flex flex-col px-6 sm:px-12 py-8 bg-surface">
       <div class="flex items-center justify-between">
         <BrandMark class="lg:invisible" />
-        <ThemeToggle />
+        <div class="flex items-center gap-2"><LanguageSwitch /><ThemeToggle /></div>
       </div>
       <div class="flex-1 flex items-center">
         <div class="w-full max-w-sm mx-auto py-10">

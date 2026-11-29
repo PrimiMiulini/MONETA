@@ -86,7 +86,7 @@ def period_totals(user_id, start, end):
 def category_breakdown(user_id, transaction_type, start, end):
     """Totals per category, largest first, with each category's share of the total in percent."""
     rows = db.session.execute(
-        db.select(Category.id, Category.name, func.sum(Transaction.amount).label("total"))
+        db.select(Category.id, Category.name, Category.user_id, func.sum(Transaction.amount).label("total"))
         .join(Category, Category.id == Transaction.category_id)
         .where(
             Transaction.user_id == user_id,
@@ -94,10 +94,13 @@ def category_breakdown(user_id, transaction_type, start, end):
             Transaction.transaction_date >= start,
             Transaction.transaction_date <= end,
         )
-        .group_by(Category.id, Category.name)
+        .group_by(Category.id, Category.name, Category.user_id)
     ).all()
 
-    items = [{"category_id": cid, "name": name, "total": to_money(total)} for cid, name, total in rows]
+    items = [
+        {"category_id": cid, "name": name, "is_system": owner is None, "total": to_money(total)}
+        for cid, name, owner, total in rows
+    ]
     items.sort(key=lambda item: (-item["total"], item["name"]))
     grand_total = sum((item["total"] for item in items), ZERO)
     for item in items:
@@ -148,3 +151,61 @@ def monthly_trend(user_id, end_year, end_month, months):
             }
         )
     return result
+
+
+def budget_summary(plan, user_id, start, end):
+    """Compare a budget plan with what actually happened between start and end (inclusive).
+
+    base income   = plan.monthly_income if set, otherwise income recorded in the period
+    allocated     = base income x bucket percentage / 100
+    spend buckets = expenses in their categories; remaining = allocated - spent
+    save buckets  = targets; progress is measured with money left over (recorded income - expenses)
+    """
+    totals = period_totals(user_id, start, end)
+    planned = plan.monthly_income
+    base = to_money(planned) if planned is not None else totals["income"]
+
+    spent_by_category = dict(
+        db.session.execute(
+            db.select(Transaction.category_id, func.sum(Transaction.amount))
+            .where(
+                Transaction.user_id == user_id,
+                Transaction.type == "expense",
+                Transaction.transaction_date >= start,
+                Transaction.transaction_date <= end,
+            )
+            .group_by(Transaction.category_id)
+        ).all()
+    )
+
+    buckets, assigned, save_target = [], set(), ZERO
+    for bucket in plan.buckets:
+        allocated = (base * bucket.percentage / 100).quantize(CENT, rounding=ROUND_HALF_UP)
+        item = {
+            "id": bucket.id,
+            "name": bucket.name,
+            "kind": bucket.kind,
+            "percentage": str(to_money(bucket.percentage)),
+            "category_ids": bucket.category_ids,
+            "allocated": str(allocated),
+        }
+        if bucket.kind == "spend":
+            spent = sum((to_money(spent_by_category.get(cid)) for cid in bucket.category_ids), ZERO)
+            assigned.update(bucket.category_ids)
+            item.update(spent=str(spent), remaining=str(allocated - spent))
+        else:
+            save_target += allocated
+        buckets.append(item)
+
+    unassigned = sum((to_money(v) for cid, v in spent_by_category.items() if cid not in assigned), ZERO)
+    left_over = totals["income"] - totals["expense"]
+    return {
+        "income_base": str(base),
+        "income_source": "planned" if planned is not None else "recorded",
+        "recorded_income": str(totals["income"]),
+        "total_expense": str(totals["expense"]),
+        "unassigned_expense": str(unassigned),
+        "left_over": str(left_over),
+        "save_target": str(save_target),
+        "buckets": buckets,
+    }

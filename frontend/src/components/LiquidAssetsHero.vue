@@ -2,7 +2,8 @@
 import { computed } from 'vue'
 
 import { colorForSlot, slotMap, useChartColors } from '@/composables/chartColors'
-import { ACCOUNT_TYPE_LABELS, formatIDR } from '@/utils/format'
+import { t } from '@/i18n'
+import { formatIDR } from '@/utils/format'
 
 const props = defineProps({
   accounts: { type: Array, required: true }, // with current_balance
@@ -25,11 +26,13 @@ const rows = computed(() => {
 
 <template>
   <section class="panel p-6 sm:p-8" aria-labelledby="liquid-title">
-    <p id="liquid-title" class="text-sm text-muted">Total liquid assets</p>
+    <p id="liquid-title" class="text-sm text-muted">{{ t('dashboard.liquid') }}</p>
     <p class="mt-1 text-4xl sm:text-5xl font-extrabold tracking-tight num">{{ formatIDR(total) }}</p>
-    <p class="text-sm text-muted mt-1">Across {{ accounts.length }} {{ accounts.length === 1 ? 'account' : 'accounts' }}, as of today</p>
+    <p class="text-sm text-muted mt-1">
+      {{ t('dashboard.across', { count: accounts.length, accounts: t('common.account', { count: accounts.length }) }) }}
+    </p>
 
-    <div class="mt-6 flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-surface-2" role="img" aria-label="Share of total per account">
+    <div class="mt-6 flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-surface-2" role="img" :aria-label="t('dashboard.shareLabel')">
       <span
         v-for="row in rows.filter((r) => r.share > 0)"
         :key="row.id"
@@ -44,7 +47,7 @@ const rows = computed(() => {
         <span class="size-2.5 rounded-sm shrink-0" :style="{ background: row.color }" aria-hidden="true" />
         <span class="min-w-0 flex-1">
           <span class="block text-sm font-medium truncate">{{ row.account_name }}</span>
-          <span class="block text-xs text-muted">{{ ACCOUNT_TYPE_LABELS[row.account_type] }}</span>
+          <span class="block text-xs text-muted">{{ t(`accountTypes.${row.account_type}`) }}</span>
         </span>
         <span class="text-sm font-semibold num" :class="{ 'text-danger': Number(row.current_balance) < 0 }">
           {{ formatIDR(row.current_balance) }}

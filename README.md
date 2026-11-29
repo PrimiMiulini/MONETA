@@ -12,6 +12,10 @@ shows what you have, where it went, and how each month compares, in Indonesian R
 |---|---|---|
 | ![Dashboard, dark mode](docs/screenshots/dashboard-dark.png) | ![Reports](docs/screenshots/reports-dark.png) | ![Mobile dashboard](docs/screenshots/dashboard-mobile.png) |
 
+| Budget templates (Bahasa Indonesia) | Budget for the month |
+|---|---|
+| ![Budget templates](docs/screenshots/budget-templates.png) | ![Budget summary](docs/screenshots/budget.png) |
+
 <sub>Screenshots of the running app with data from `flask seed-demo`.</sub>
 
 ## Features
@@ -23,6 +27,10 @@ shows what you have, where it went, and how each month compares, in Indonesian R
 - Dashboard: total liquid assets and how they split across accounts, monthly income/expenses/net cash flow,
   six-month trend, spending by category
 - Reports: 6 or 12 month cash flow with a data table, category breakdown for any month
+- **Budget templates**: split income with 50/30/20, 60/20/20, 70/20/10, 80/20 (pay yourself first),
+  40/30/20/10 (common in Indonesian money advice), 6 Jars, or a fully custom split; choose which spending
+  categories count toward each pot and track each month against it
+- **English and Bahasa Indonesia**, switchable anywhere; default categories are translated too
 - Light and dark mode (or follow the device), saved per browser
 - Responsive from phone to desktop
 
@@ -33,7 +41,7 @@ shows what you have, where it went, and how each month compares, in Indonesian R
 | Frontend | Vue 3, Vite, Vue Router, Axios, Tailwind CSS 4, Chart.js + vue-chartjs, Lucide icons |
 | Backend | Python, Flask, Flask-SQLAlchemy, Flask-Migrate (Alembic), Flask-JWT-Extended, Flask-Cors, PyMySQL |
 | Database | MySQL 8 (`utf8mb4` / `utf8mb4_unicode_ci`) |
-| Testing | pytest (80 tests), Postman collection (28 requests) |
+| Testing | pytest (102 tests), Postman collection (33 requests) |
 
 ## Architecture
 
@@ -56,8 +64,8 @@ setup is done by a reverse proxy (for example Nginx serving `frontend/dist` and 
 MONETA/
 ├── backend/
 │   ├── app/
-│   │   ├── models/          User, Account, Category, Transaction, RevokedToken
-│   │   ├── routes/          health, auth, accounts, categories, transactions, dashboard
+│   │   ├── models/          User, Account, Category, Transaction, BudgetPlan/Bucket, RevokedToken
+│   │   ├── routes/          health, auth, accounts, categories, transactions, dashboard, budget
 │   │   ├── services/        finance_service.py (balances, totals, breakdowns, trends)
 │   │   ├── utils/           validators.py, responses.py
 │   │   ├── cli.py           seed-categories, seed-demo, cleanup-revoked-tokens
@@ -66,7 +74,8 @@ MONETA/
 │   ├── tests/               pytest suite
 │   ├── config.py, run.py, requirements.txt, .env.example
 ├── frontend/
-│   └── src/  views/, components/, layouts/, services/, composables/, router/, utils/
+│   └── src/  views/, components/, layouts/, services/, composables/, router/, utils/,
+│             i18n/ (en, id), budget/ (templates)
 ├── postman/MONETA.postman_collection.json
 └── docs/API.md
 ```
@@ -152,6 +161,26 @@ npm run dev               # http://localhost:5173
 API testing: import `postman/MONETA.postman_collection.json` into Postman and run it top to bottom. Login
 stores the CSRF token automatically. Full endpoint reference: [docs/API.md](docs/API.md).
 
+## Deploying to Vercel
+
+`vercel.json` deploys both apps as one project with [Vercel Services](https://vercel.com/docs/services):
+`/api/*` goes to the Flask service (it receives the full `/api/...` path), everything else to the Vue build,
+with unknown paths falling back to `index.html` for client-side routes. Frontend and API share one domain,
+so the auth cookie works exactly as in development.
+
+1. Create a MySQL-compatible database reachable from the internet, for example TiDB Cloud Starter
+   (free tier). Create the `moneta_db` database there.
+2. From your machine, point the session at it and create the schema:
+   ```powershell
+   $env:DB_HOST="<host>"; $env:DB_PORT="4000"; $env:DB_USER="<user>"; $env:DB_PASSWORD="<password>"; $env:DB_SSL="true"
+   flask db upgrade
+   flask seed-categories
+   ```
+3. In Vercel, import the repo with the **Services** preset and set these environment variables:
+   `APP_ENV=production`, `FLASK_DEBUG=0`, new `SECRET_KEY` and `JWT_SECRET_KEY`, `DB_HOST`, `DB_PORT`,
+   `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_SSL=true`.
+4. Set the function region close to the database (Project Settings → Functions).
+
 ## How the money works
 
 - Money is `DECIMAL(15,2)` in MySQL and `Decimal` in Python, never float. The API sends amounts as strings
@@ -161,6 +190,9 @@ stores the CSRF token automatically. Full endpoint reference: [docs/API.md](docs
   double-counted balance.
 - **Total liquid assets** = sum of all account balances.
 - Dashboard income, expenses and net cash flow only count transactions inside the selected period.
+- **Budget pots** split an income base (a planned monthly income, or the income recorded that month) by
+  percentage. Spending pots compare allocations with real expenses in their categories; saving pots are
+  targets compared with what's left after expenses.
 - **Transfers between accounts are not in the MVP.** Recording one as an expense plus an income would inflate
   both totals, so the app doesn't pretend to support it.
 

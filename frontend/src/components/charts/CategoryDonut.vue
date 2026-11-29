@@ -3,6 +3,8 @@ import { computed } from 'vue'
 import { Doughnut } from 'vue-chartjs'
 
 import { colorForSlot, useChartColors } from '@/composables/chartColors'
+import { t } from '@/i18n'
+import { categoryName } from '@/i18n/categories'
 import { formatIDR } from '@/utils/format'
 
 import './setup'
@@ -11,18 +13,22 @@ const props = defineProps({
   items: { type: Array, required: true }, // [{ category_id, name, total, percentage }]
   total: { type: String, required: true },
   slots: { type: Map, required: true }, // category_id -> stable color slot
-  label: { type: String, default: 'Total' },
+  label: { type: String, required: true },
   stacked: { type: Boolean, default: false }, // chart above the list (for narrow panels)
 })
 
 const colors = useChartColors()
 
 const rows = computed(() =>
-  props.items.map((item) => ({ ...item, color: colorForSlot(colors.value, props.slots.get(item.category_id)) })),
+  props.items.map((item) => ({
+    ...item,
+    label: categoryName(item.name, item.is_system),
+    color: colorForSlot(colors.value, props.slots.get(item.category_id)),
+  })),
 )
 
 const data = computed(() => ({
-  labels: rows.value.map((row) => row.name),
+  labels: rows.value.map((row) => row.label),
   datasets: [
     {
       data: rows.value.map((row) => Number(row.total)),
@@ -56,7 +62,7 @@ const options = computed(() => ({
 <template>
   <div class="flex flex-col gap-6 items-center" :class="{ 'sm:flex-row': !stacked }">
     <div class="relative size-44 shrink-0">
-      <Doughnut :data="data" :options="options" role="img" :aria-label="`${label} by category`" />
+      <Doughnut :data="data" :options="options" role="img" :aria-label="t('charts.byCategory', { label })" />
       <div class="absolute inset-0 grid place-items-center pointer-events-none text-center">
         <div>
           <p class="text-xs text-muted">{{ label }}</p>
@@ -67,7 +73,7 @@ const options = computed(() => ({
     <ul class="w-full min-w-0 space-y-2.5">
       <li v-for="row in rows" :key="row.category_id" class="flex items-center gap-2.5 text-sm min-w-0">
         <span class="size-2.5 rounded-sm shrink-0" :style="{ background: row.color }" aria-hidden="true" />
-        <span class="flex-1 min-w-0 truncate">{{ row.name }}</span>
+        <span class="flex-1 min-w-0 truncate">{{ row.label }}</span>
         <span class="num text-muted shrink-0">{{ row.percentage }}%</span>
         <span class="num font-medium shrink-0 text-right min-w-24">{{ formatIDR(row.total) }}</span>
       </li>

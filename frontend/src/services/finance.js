@@ -20,6 +20,13 @@ export const transactionsApi = {
   remove: (id) => api.delete(`/transactions/${id}`).then(unwrap),
 }
 
+export const budgetApi = {
+  get: () => api.get('/budget').then(unwrap),
+  save: (body) => api.put('/budget', body).then(unwrap),
+  remove: () => api.delete('/budget').then(unwrap),
+  summary: (params) => api.get('/budget/summary', { params }).then(unwrap),
+}
+
 export const dashboardApi = {
   summary: (params) => api.get('/dashboard/summary', { params }).then(unwrap),
   categories: (params) => api.get('/dashboard/categories', { params }).then(unwrap),

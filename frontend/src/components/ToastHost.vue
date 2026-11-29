@@ -2,6 +2,7 @@
 import { CircleAlert, CircleCheck, X } from 'lucide-vue-next'
 
 import { useToast } from '@/composables/useToast'
+import { t } from '@/i18n'
 
 const { toasts, dismiss } = useToast()
 </script>
@@ -23,7 +24,7 @@ const { toasts, dismiss } = useToast()
         <CircleCheck v-if="toast.type === 'success'" class="size-5 shrink-0 text-accent mt-0.5" />
         <CircleAlert v-else class="size-5 shrink-0 text-danger mt-0.5" />
         <p class="text-sm flex-1">{{ toast.message }}</p>
-        <button class="text-faint hover:text-ink cursor-pointer" aria-label="Dismiss" @click="dismiss(toast.id)">
+        <button class="text-faint hover:text-ink cursor-pointer" :aria-label="t('common.dismiss')" @click="dismiss(toast.id)">
           <X class="size-4" />
         </button>
       </div>

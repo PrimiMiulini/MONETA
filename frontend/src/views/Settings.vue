@@ -8,6 +8,8 @@ import PageHeader from '@/components/PageHeader.vue'
 import { useTheme } from '@/composables/useTheme'
 import { useToast } from '@/composables/useToast'
 import { logout, session } from '@/services/auth'
+import { LOCALES, locale, setLocale, t } from '@/i18n'
+import { categoryName } from '@/i18n/categories'
 import { categoriesApi } from '@/services/finance'
 import { formatTimestamp } from '@/utils/format'
 
@@ -15,11 +17,11 @@ const router = useRouter()
 const toast = useToast()
 const { preference, setTheme } = useTheme()
 
-const THEMES = [
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'dark', label: 'Dark', icon: Moon },
-  { value: 'system', label: 'Match device', icon: Monitor },
-]
+const THEMES = computed(() => [
+  { value: 'light', label: t('settings.light'), icon: Sun },
+  { value: 'dark', label: t('settings.dark'), icon: Moon },
+  { value: 'system', label: t('settings.system'), icon: Monitor },
+])
 
 const categories = ref([])
 const categoriesError = ref('')
@@ -47,7 +49,7 @@ async function addCategory() {
   saving.value = true
   try {
     const { category } = await categoriesApi.create({ ...form })
-    toast.success(`Category "${category.name}" added.`)
+    toast.success(t('settings.categoryAdded', { name: category.name }))
     form.name = ''
     loadCategories()
   } catch (e) {
@@ -60,30 +62,30 @@ async function addCategory() {
 
 async function handleLogout() {
   await logout()
-  toast.success('You are logged out.')
+  toast.success(t('session.loggedOut'))
   router.push({ name: 'login' })
 }
 </script>
 
 <template>
-  <PageHeader title="Settings" />
+  <PageHeader :title="t('settings.title')" />
 
   <div class="space-y-6 max-w-3xl">
     <section class="panel p-5" aria-labelledby="profile-title">
-      <h2 id="profile-title" class="font-semibold">Profile</h2>
+      <h2 id="profile-title" class="font-semibold">{{ t('settings.profile') }}</h2>
       <dl class="mt-4 grid sm:grid-cols-3 gap-4 text-sm">
-        <div><dt class="text-muted">Name</dt><dd class="font-medium mt-0.5">{{ session.user?.name }}</dd></div>
-        <div><dt class="text-muted">Email</dt><dd class="font-medium mt-0.5 break-all">{{ session.user?.email }}</dd></div>
+        <div><dt class="text-muted">{{ t('settings.name') }}</dt><dd class="font-medium mt-0.5">{{ session.user?.name }}</dd></div>
+        <div><dt class="text-muted">{{ t('settings.email') }}</dt><dd class="font-medium mt-0.5 break-all">{{ session.user?.email }}</dd></div>
         <div>
-          <dt class="text-muted">Member since</dt>
+          <dt class="text-muted">{{ t('settings.memberSince') }}</dt>
           <dd class="font-medium mt-0.5">{{ session.user ? formatTimestamp(session.user.created_at) : '' }}</dd>
         </div>
       </dl>
     </section>
 
     <section class="panel p-5" aria-labelledby="appearance-title">
-      <h2 id="appearance-title" class="font-semibold">Appearance</h2>
-      <p class="text-sm text-muted">Saved on this device.</p>
+      <h2 id="appearance-title" class="font-semibold">{{ t('settings.appearance') }}</h2>
+      <p class="text-sm text-muted">{{ t('settings.savedHere') }}</p>
       <div class="mt-4 grid grid-cols-3 gap-3" role="radiogroup" aria-labelledby="appearance-title">
         <button
           v-for="theme in THEMES"
@@ -101,36 +103,55 @@ async function handleLogout() {
       </div>
     </section>
 
+    <section class="panel p-5" aria-labelledby="language-title">
+      <h2 id="language-title" class="font-semibold">{{ t('settings.language') }}</h2>
+      <p class="text-sm text-muted">{{ t('settings.savedHere') }}</p>
+      <div class="mt-4 grid grid-cols-2 gap-3" role="radiogroup" aria-labelledby="language-title">
+        <button
+          v-for="option in LOCALES"
+          :key="option.value"
+          type="button"
+          role="radio"
+          :aria-checked="locale === option.value"
+          class="rounded-xl border p-4 text-sm font-medium transition-colors cursor-pointer"
+          :class="locale === option.value ? 'border-accent bg-accent-soft text-accent font-bold' : 'border-line hover:bg-surface-2'"
+          @click="setLocale(option.value)"
+        >
+          {{ option.label }}
+        </button>
+      </div>
+    </section>
+
     <section class="panel p-5" aria-labelledby="categories-title">
-      <h2 id="categories-title" class="font-semibold">Categories</h2>
-      <p class="text-sm text-muted">Default categories are shared by everyone. Ones you add are only visible to you.</p>
+      <h2 id="categories-title" class="font-semibold">{{ t('settings.categories') }}</h2>
+      <p class="text-sm text-muted">{{ t('settings.categoriesHint') }}</p>
 
       <form class="mt-4 flex flex-col sm:flex-row gap-3 sm:items-start" novalidate @submit.prevent="addCategory">
         <div class="flex-1">
-          <FormField label="New category" for="cat-name" :error="formErrors.name">
-            <input id="cat-name" v-model="form.name" class="input" maxlength="50" placeholder="e.g. Subscriptions" :class="{ 'input-error': formErrors.name }" />
+          <FormField :label="t('settings.newCategory')" for="cat-name" :error="formErrors.name">
+            <input id="cat-name" v-model="form.name" class="input" maxlength="50" :placeholder="t('settings.newCategoryPlaceholder')" :class="{ 'input-error': formErrors.name }" />
           </FormField>
         </div>
-        <FormField label="Type" for="cat-type" :error="formErrors.type">
+        <FormField :label="t('settings.type')" for="cat-type" :error="formErrors.type">
           <select id="cat-type" v-model="form.type" class="input sm:w-36">
-            <option value="expense">Expense</option>
-            <option value="income">Income</option>
+            <option value="expense">{{ t('common.expense') }}</option>
+            <option value="income">{{ t('common.income') }}</option>
           </select>
         </FormField>
         <button type="submit" class="btn-primary sm:mt-[26px]" :disabled="saving || !form.name.trim()">
-          {{ saving ? 'Adding…' : 'Add category' }}
+          {{ saving ? t('settings.adding') : t('settings.addCategory') }}
         </button>
       </form>
 
       <p v-if="categoriesError" class="text-sm text-danger mt-4" role="alert">{{ categoriesError }}</p>
       <div class="mt-6 grid sm:grid-cols-2 gap-6">
         <div v-for="(list, type) in grouped" :key="type">
-          <h3 class="text-sm font-semibold mb-2">{{ type === 'income' ? 'Income' : 'Expenses' }}</h3>
+          <h3 class="text-sm font-semibold mb-2">{{ type === 'income' ? t('common.income') : t('common.expenses') }}</h3>
           <ul class="divide-y divide-line border border-line rounded-xl">
             <li v-for="c in list" :key="c.id" class="flex items-center justify-between px-3 py-2 text-sm">
-              {{ c.name }}
-              <span v-if="c.is_system" class="text-xs text-faint">Default</span>
-              <span v-else class="text-xs text-accent">Yours</span>
+              {{ categoryName(c) }}
+              <span v-if="c.is_system" class="text-xs text-faint">{{ t('settings.default') }}</span>
+              <span v-else class="text-xs text-accent">{{ t('settings.yours') }}</span>
             </li>
           </ul>
         </div>
@@ -138,12 +159,9 @@ async function handleLogout() {
     </section>
 
     <section class="panel p-5" aria-labelledby="session-title">
-      <h2 id="session-title" class="font-semibold">Session</h2>
-      <p class="text-sm text-muted mt-1 max-w-prose">
-        You stay logged in for 30 minutes at a time. Logging out ends the session on the server too, so a copied login
-        can't be reused.
-      </p>
-      <button class="btn-secondary mt-4" @click="handleLogout"><LogOut class="size-4" /> Log out</button>
+      <h2 id="session-title" class="font-semibold">{{ t('settings.session') }}</h2>
+      <p class="text-sm text-muted mt-1 max-w-prose">{{ t('settings.sessionText') }}</p>
+      <button class="btn-secondary mt-4" @click="handleLogout"><LogOut class="size-4" /> {{ t('nav.logout') }}</button>
     </section>
   </div>
 </template>

@@ -119,6 +119,46 @@ List filters (all optional): `type`, `account_id`, `category_id`, `month=YYYY-MM
 **Transfers between accounts are not part of the MVP.** Do not record them as income + expense,
 because that inflates both totals.
 
+## Budget
+
+One budget plan per user: 1–8 pots whose percentages add up to exactly 100.
+
+| Method | Path | Description |
+|---|---|---|
+| GET | `/budget` | The plan, or `null` |
+| PUT | `/budget` | Create or replace the whole plan (one DB transaction) |
+| DELETE | `/budget` | Remove the plan (transactions are untouched) |
+| GET | `/budget/summary?month=YYYY-MM` | The plan compared with that month (default: current month, WIB) |
+
+```json
+// PUT /budget
+{
+  "template": "50_30_20",
+  "monthly_income": null,
+  "buckets": [
+    { "name": "Needs",   "kind": "spend", "percentage": "50", "category_ids": [7, 9, 12] },
+    { "name": "Wants",   "kind": "spend", "percentage": "30", "category_ids": [8, 11] },
+    { "name": "Savings", "kind": "save",  "percentage": "20", "category_ids": [] }
+  ]
+}
+```
+
+Rules: `template` is a short label (`50_30_20`, `60_20_20`, `70_20_10`, `80_20`, `40_30_20_10`,
+`six_jars`, `custom`); `monthly_income` is optional (> 0); bucket names are unique; `kind` is `spend` or
+`save`; percentages are > 0, ≤ 100, at most 2 decimals, and must total exactly 100 (`33.33 + 33.33 + 33.34`
+is fine). Only `spend` pots take categories; categories must be expense categories you can see, and each
+can sit in only one pot. Errors use dotted keys such as `buckets.1.percentage`.
+
+Summary calculation:
+
+- **Income base** = `monthly_income` if set, otherwise income recorded in the month.
+- **Allocated** = income base × percentage ÷ 100 (Decimal, rounded half-up to the cent).
+- **Spend pots**: `spent` = that month's expenses in the pot's categories; `remaining` = allocated − spent
+  (negative means over budget).
+- **Save pots**: targets. Because transfers aren't in the MVP, savings progress is shown as `left_over`
+  (recorded income − all expenses) against `save_target` (sum of save pots).
+- `unassigned_expense` = spending in categories that aren't in any pot.
+
 ## Dashboard
 
 Period parameters for `summary` and `categories`: `month=YYYY-MM` **or** `start_date` + `end_date`.

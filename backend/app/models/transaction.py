@@ -41,7 +41,7 @@ class Transaction(TimestampMixin, db.Model):
             "description": self.description,
             "transaction_date": self.transaction_date.isoformat(),
             "account": {"id": self.account.id, "account_name": self.account.account_name},
-            "category": {"id": self.category.id, "name": self.category.name},
+            "category": {"id": self.category.id, "name": self.category.name, "is_system": self.category.is_system},
             "created_at": isoformat_utc(self.created_at),
             "updated_at": isoformat_utc(self.updated_at),
         }

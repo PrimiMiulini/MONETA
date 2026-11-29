@@ -5,6 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import FormField from '@/components/FormField.vue'
 import AuthLayout from '@/layouts/AuthLayout.vue'
 import { safeRedirect } from '@/router'
+import { t } from '@/i18n'
 import { login } from '@/services/auth'
 
 const router = useRouter()
@@ -32,9 +33,9 @@ async function submit() {
 </script>
 
 <template>
-  <AuthLayout title="Log in" subtitle="Welcome back. Pick up where you left off.">
+  <AuthLayout :title="t('auth.loginTitle')" :subtitle="t('auth.loginSubtitle')">
     <form class="space-y-4" novalidate @submit.prevent="submit">
-      <FormField label="Email" for="login-email" :error="errors.email">
+      <FormField :label="t('auth.email')" for="login-email" :error="errors.email">
         <input
           id="login-email"
           v-model="form.email"
@@ -45,7 +46,7 @@ async function submit() {
           required
         />
       </FormField>
-      <FormField label="Password" for="login-password" :error="errors.password">
+      <FormField :label="t('auth.password')" for="login-password" :error="errors.password">
         <input
           id="login-password"
           v-model="form.password"
@@ -58,12 +59,12 @@ async function submit() {
       </FormField>
       <p v-if="formError" class="text-sm text-danger" role="alert">{{ formError }}</p>
       <button type="submit" class="btn-primary w-full" :disabled="submitting">
-        {{ submitting ? 'Logging in…' : 'Log in' }}
+        {{ submitting ? t('auth.loggingIn') : t('auth.loginTitle') }}
       </button>
     </form>
     <p class="text-sm text-muted mt-6">
-      New to MONETA?
-      <RouterLink :to="{ name: 'register' }" class="font-semibold text-accent hover:underline">Create an account</RouterLink>
+      {{ t('auth.newHere') }}
+      <RouterLink :to="{ name: 'register' }" class="font-semibold text-accent hover:underline">{{ t('auth.createAccountLink') }}</RouterLink>
     </p>
   </AuthLayout>
 </template>

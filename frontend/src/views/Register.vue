@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router'
 import FormField from '@/components/FormField.vue'
 import { useToast } from '@/composables/useToast'
 import AuthLayout from '@/layouts/AuthLayout.vue'
+import { t } from '@/i18n'
 import { register } from '@/services/auth'
 
 const router = useRouter()
@@ -21,7 +22,7 @@ async function submit() {
   submitting.value = true
   try {
     await register(form)
-    toast.success('Your account is ready. Start by adding the accounts you use.')
+    toast.success(t('auth.welcome'))
     router.replace({ name: 'accounts', query: { new: '1' } })
   } catch (error) {
     if (error.code === 'VALIDATION_ERROR') errors.value = error.details
@@ -34,12 +35,12 @@ async function submit() {
 </script>
 
 <template>
-  <AuthLayout title="Create your account" subtitle="It takes less than a minute.">
+  <AuthLayout :title="t('auth.registerTitle')" :subtitle="t('auth.registerSubtitle')">
     <form class="space-y-4" novalidate @submit.prevent="submit">
-      <FormField label="Name" for="register-name" :error="errors.name">
+      <FormField :label="t('auth.name')" for="register-name" :error="errors.name">
         <input id="register-name" v-model="form.name" autocomplete="name" class="input" :class="{ 'input-error': errors.name }" required />
       </FormField>
-      <FormField label="Email" for="register-email" :error="errors.email">
+      <FormField :label="t('auth.email')" for="register-email" :error="errors.email">
         <input
           id="register-email"
           v-model="form.email"
@@ -51,10 +52,10 @@ async function submit() {
         />
       </FormField>
       <FormField
-        label="Password"
+        :label="t('auth.password')"
         for="register-password"
         :error="errors.password"
-        hint="At least 8 characters, with a letter and a number."
+        :hint="t('auth.passwordHint')"
       >
         <input
           id="register-password"
@@ -68,12 +69,12 @@ async function submit() {
       </FormField>
       <p v-if="formError" class="text-sm text-danger" role="alert">{{ formError }}</p>
       <button type="submit" class="btn-primary w-full" :disabled="submitting">
-        {{ submitting ? 'Creating account…' : 'Create account' }}
+        {{ submitting ? t('auth.creating') : t('auth.createAccount') }}
       </button>
     </form>
     <p class="text-sm text-muted mt-6">
-      Already have an account?
-      <RouterLink :to="{ name: 'login' }" class="font-semibold text-accent hover:underline">Log in</RouterLink>
+      {{ t('auth.haveAccount') }}
+      <RouterLink :to="{ name: 'login' }" class="font-semibold text-accent hover:underline">{{ t('auth.logInLink') }}</RouterLink>
     </p>
   </AuthLayout>
 </template>

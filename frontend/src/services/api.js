@@ -7,15 +7,20 @@
  */
 import axios from 'axios'
 
+import { t } from '@/i18n'
+import { translateApiMessage } from '@/i18n/apiMessages'
+
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 const SESSION_ENDED = new Set(['AUTHENTICATION_REQUIRED', 'INVALID_TOKEN', 'TOKEN_EXPIRED', 'TOKEN_REVOKED'])
 
 export class ApiError extends Error {
   constructor({ status, code, message, details }) {
-    super(message)
+    super(translateApiMessage(message))
     this.status = status
     this.code = code
-    this.details = details || {}
+    this.details = Object.fromEntries(
+      Object.entries(details || {}).map(([field, text]) => [field, translateApiMessage(text)]),
+    )
   }
 }
 
@@ -53,18 +58,18 @@ function toApiError(error) {
       return new ApiError({
         status: response.status,
         code: 'SERVER_UNAVAILABLE',
-        message: "The MONETA server isn't responding. Make sure the backend is running.",
+        message: t('errors.serverDown'),
       })
     }
-    return new ApiError({ status: response.status, code: 'HTTP_ERROR', message: `Request failed (${response.status}).` })
+    return new ApiError({ status: response.status, code: 'HTTP_ERROR', message: t('errors.requestFailed', { status: response.status }) })
   }
   if (error.code === 'ECONNABORTED') {
-    return new ApiError({ status: 0, code: 'TIMEOUT', message: 'The server took too long to respond. Try again.' })
+    return new ApiError({ status: 0, code: 'TIMEOUT', message: t('errors.timeout') })
   }
   return new ApiError({
     status: 0,
     code: 'NETWORK_ERROR',
-    message: "Can't reach the MONETA server. Check your connection and that the backend is running.",
+    message: t('errors.network'),
   })
 }
 

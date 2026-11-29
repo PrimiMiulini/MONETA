@@ -15,9 +15,14 @@ DEFAULT_CATEGORIES = {
         "Hiburan",
         "Kesehatan",
         "Pendidikan",
+        "Cicilan & Utang",
+        "Sosial & Donasi",
         "Pengeluaran Lainnya",
     ],
 }
+
+BUDGET_BUCKET_KINDS = ("spend", "save")
+BUDGET_MAX_BUCKETS = 8
 
 # Indonesia (WIB) has no daylight saving, so a fixed UTC+7 offset is exact and needs no tzdata.
 APP_UTC_OFFSET_HOURS = 7

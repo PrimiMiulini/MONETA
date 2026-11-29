@@ -1,12 +1,14 @@
 <script setup>
 import { LoaderCircle } from 'lucide-vue-next'
 
-defineProps({ label: { type: String, default: 'Loading…' } })
+import { t } from '@/i18n'
+
+defineProps({ label: { type: String, default: '' } })
 </script>
 
 <template>
   <div class="flex items-center justify-center gap-2 py-16 text-sm text-muted" role="status">
     <LoaderCircle class="size-4 animate-spin" />
-    {{ label }}
+    {{ label || t('common.loading') }}
   </div>
 </template>

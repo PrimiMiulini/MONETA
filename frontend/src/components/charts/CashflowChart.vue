@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { Bar } from 'vue-chartjs'
 
 import { useChartColors } from '@/composables/chartColors'
+import { t } from '@/i18n'
 import { formatCompactIDR, formatIDR, monthLabel, shortMonthLabel } from '@/utils/format'
 
 import './setup'
@@ -17,8 +18,8 @@ const colors = useChartColors()
 const data = computed(() => ({
   labels: props.months.map((m) => shortMonthLabel(m.month)),
   datasets: [
-    { label: 'Income', data: props.months.map((m) => Number(m.income)), backgroundColor: colors.value.income },
-    { label: 'Expenses', data: props.months.map((m) => Number(m.expense)), backgroundColor: colors.value.expense },
+    { label: t('common.income'), data: props.months.map((m) => Number(m.income)), backgroundColor: colors.value.income },
+    { label: t('common.expenses'), data: props.months.map((m) => Number(m.expense)), backgroundColor: colors.value.expense },
   ].map((dataset) => ({
     ...dataset,
     borderRadius: 4,
@@ -49,7 +50,7 @@ const options = computed(() => ({
       callbacks: {
         title: (items) => monthLabel(props.months[items[0].dataIndex].month),
         label: (item) => ` ${item.dataset.label}: ${formatIDR(item.raw)}`,
-        footer: (items) => `Net: ${formatIDR(props.months[items[0].dataIndex].net_cash_flow, { sign: true })}`,
+        footer: (items) => t('charts.net', { amount: formatIDR(props.months[items[0].dataIndex].net_cash_flow, { sign: true }) }),
       },
     },
   },
@@ -67,6 +68,6 @@ const options = computed(() => ({
 
 <template>
   <div class="relative" :class="height">
-    <Bar :data="data" :options="options" aria-label="Income and expenses per month" role="img" />
+    <Bar :data="data" :options="options" :aria-label="t('charts.incomeVsExpenses')" role="img" />
   </div>
 </template>

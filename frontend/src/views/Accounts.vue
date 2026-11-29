@@ -12,7 +12,8 @@ import LoadingState from '@/components/LoadingState.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import { useToast } from '@/composables/useToast'
 import { accountsApi } from '@/services/finance'
-import { ACCOUNT_TYPE_LABELS, formatIDR, sumMoney } from '@/utils/format'
+import { t } from '@/i18n'
+import { formatIDR, sumMoney } from '@/utils/format'
 
 const route = useRoute()
 const router = useRouter()
@@ -56,7 +57,7 @@ function openEdit(account) {
   formOpen.value = true
 }
 function onSaved(account) {
-  toast.success(editing.value ? 'Account updated.' : `${account.account_name} added.`)
+  toast.success(editing.value ? t('accounts.updated') : t('accounts.added', { name: account.account_name }))
   formOpen.value = false
   load()
 }
@@ -65,7 +66,7 @@ async function confirmDelete() {
   deleteBusy.value = true
   try {
     await accountsApi.remove(deleting.value.id)
-    toast.success(`${deleting.value.account_name} deleted.`)
+    toast.success(t('accounts.deleted', { name: deleting.value.account_name }))
     deleting.value = null
     load()
   } catch (e) {
@@ -78,23 +79,23 @@ async function confirmDelete() {
 </script>
 
 <template>
-  <PageHeader title="Accounts" subtitle="Balances update automatically from your transactions.">
-    <button class="btn-primary" @click="openCreate"><Plus class="size-4" /> Add account</button>
+  <PageHeader :title="t('accounts.title')" :subtitle="t('accounts.subtitle')">
+    <button class="btn-primary" @click="openCreate"><Plus class="size-4" /> {{ t('accounts.add') }}</button>
   </PageHeader>
 
   <LoadingState v-if="loading" />
   <ErrorState v-else-if="error" :message="error" @retry="load" />
 
   <div v-else-if="!accounts.length" class="panel">
-    <EmptyState title="No accounts yet" text="Add a bank account, your cash wallet, an e-wallet or a savings account to start tracking.">
+    <EmptyState :title="t('accounts.emptyTitle')" :text="t('accounts.emptyText')">
       <template #icon><Wallet class="size-5" /></template>
-      <button class="btn-primary" @click="openCreate"><Plus class="size-4" /> Add account</button>
+      <button class="btn-primary" @click="openCreate"><Plus class="size-4" /> {{ t('accounts.add') }}</button>
     </EmptyState>
   </div>
 
   <section v-else class="panel">
     <div class="flex items-baseline justify-between px-5 py-4 border-b border-line">
-      <p class="text-sm text-muted">Total liquid assets</p>
+      <p class="text-sm text-muted">{{ t('accounts.total') }}</p>
       <p class="text-xl font-bold num">{{ formatIDR(total) }}</p>
     </div>
     <ul class="divide-y divide-line">
@@ -103,15 +104,15 @@ async function confirmDelete() {
         <div class="min-w-0 flex-1">
           <p class="font-semibold truncate">{{ account.account_name }}</p>
           <p class="text-xs text-muted">
-            {{ ACCOUNT_TYPE_LABELS[account.account_type] }}. Opening balance <span class="num">{{ formatIDR(account.opening_balance) }}</span>
+            {{ t(`accountTypes.${account.account_type}`) }}. {{ t('accounts.opening') }} <span class="num">{{ formatIDR(account.opening_balance) }}</span>
           </p>
         </div>
         <p class="font-bold num text-right" :class="{ 'text-danger': Number(account.current_balance) < 0 }">
           {{ formatIDR(account.current_balance) }}
         </p>
         <div class="flex -mr-2">
-          <button class="icon-btn" :aria-label="`Edit ${account.account_name}`" @click="openEdit(account)"><Pencil class="size-4" /></button>
-          <button class="icon-btn hover:text-danger" :aria-label="`Delete ${account.account_name}`" @click="deleting = account">
+          <button class="icon-btn" :aria-label="t('transactions.editItem', { name: account.account_name })" @click="openEdit(account)"><Pencil class="size-4" /></button>
+          <button class="icon-btn hover:text-danger" :aria-label="t('transactions.deleteItem', { name: account.account_name })" @click="deleting = account">
             <Trash2 class="size-4" />
           </button>
         </div>
@@ -122,9 +123,9 @@ async function confirmDelete() {
   <AccountForm :open="formOpen" :account="editing" @close="formOpen = false" @saved="onSaved" />
   <ConfirmDialog
     :open="!!deleting"
-    :title="deleting ? `Delete ${deleting.account_name}?` : ''"
-    message="Accounts that still have transactions can't be deleted. Remove or edit those transactions first."
-    confirm-label="Delete account"
+    :title="deleting ? t('accounts.deleteTitle', { name: deleting.account_name }) : ''"
+    :message="t('accounts.deleteMessage')"
+    :confirm-label="t('accounts.deleteConfirm')"
     :busy="deleteBusy"
     @cancel="deleting = null"
     @confirm="confirmDelete"

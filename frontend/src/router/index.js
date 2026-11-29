@@ -1,6 +1,8 @@
+import { watch } from 'vue'
 import { createRouter, createWebHistory } from 'vue-router'
 
 import AppLayout from '@/layouts/AppLayout.vue'
+import { locale, t } from '@/i18n'
 import { fetchCurrentUser, session } from '@/services/auth'
 
 const routes = [
@@ -8,27 +10,28 @@ const routes = [
     path: '/login',
     name: 'login',
     component: () => import('@/views/Login.vue'),
-    meta: { guestOnly: true, title: 'Log in' },
+    meta: { guestOnly: true, title: 'titles.login' },
   },
   {
     path: '/register',
     name: 'register',
     component: () => import('@/views/Register.vue'),
-    meta: { guestOnly: true, title: 'Create account' },
+    meta: { guestOnly: true, title: 'titles.register' },
   },
   {
     path: '/',
     component: AppLayout,
     meta: { requiresAuth: true },
     children: [
-      { path: '', name: 'dashboard', component: () => import('@/views/Dashboard.vue'), meta: { title: 'Dashboard' } },
-      { path: 'transactions', name: 'transactions', component: () => import('@/views/Transactions.vue'), meta: { title: 'Transactions' } },
-      { path: 'accounts', name: 'accounts', component: () => import('@/views/Accounts.vue'), meta: { title: 'Accounts' } },
-      { path: 'reports', name: 'reports', component: () => import('@/views/Reports.vue'), meta: { title: 'Reports' } },
-      { path: 'settings', name: 'settings', component: () => import('@/views/Settings.vue'), meta: { title: 'Settings' } },
+      { path: '', name: 'dashboard', component: () => import('@/views/Dashboard.vue'), meta: { title: 'nav.dashboard' } },
+      { path: 'transactions', name: 'transactions', component: () => import('@/views/Transactions.vue'), meta: { title: 'nav.transactions' } },
+      { path: 'accounts', name: 'accounts', component: () => import('@/views/Accounts.vue'), meta: { title: 'nav.accounts' } },
+      { path: 'budget', name: 'budget', component: () => import('@/views/Budget.vue'), meta: { title: 'nav.budget' } },
+      { path: 'reports', name: 'reports', component: () => import('@/views/Reports.vue'), meta: { title: 'nav.reports' } },
+      { path: 'settings', name: 'settings', component: () => import('@/views/Settings.vue'), meta: { title: 'nav.settings' } },
     ],
   },
-  { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFound.vue'), meta: { title: 'Page not found' } },
+  { path: '/:pathMatch(.*)*', name: 'not-found', component: () => import('@/views/NotFound.vue'), meta: { title: 'titles.notFound' } },
 ]
 
 const router = createRouter({
@@ -47,9 +50,11 @@ router.beforeEach(async (to) => {
   return true
 })
 
-router.afterEach((to) => {
-  document.title = to.meta.title ? `${to.meta.title} | MONETA` : 'MONETA'
-})
+function updateTitle(route) {
+  document.title = route.meta.title ? `${t(route.meta.title)} | MONETA` : 'MONETA'
+}
+router.afterEach(updateTitle)
+watch(locale, () => updateTitle(router.currentRoute.value))
 
 /** Only allow redirects to paths inside this app (prevents open-redirect tricks). */
 export function safeRedirect(value) {

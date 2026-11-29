@@ -1,3 +1,5 @@
+import { locale } from '@/i18n'
+
 /**
  * Formatting helpers. The API sends money as strings like "1500000.00"; we only convert to
  * Number for display (safe for amounts far beyond any personal balance) and keep sums in cents.
@@ -7,7 +9,10 @@ const numberFormats = {
   0: new Intl.NumberFormat('id-ID', { minimumFractionDigits: 0, maximumFractionDigits: 0 }),
   2: new Intl.NumberFormat('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
 }
-const compactFormat = new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 })
+const compactFormats = {
+  en: new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }),
+  id: new Intl.NumberFormat('id-ID', { notation: 'compact', maximumFractionDigits: 1 }),
+}
 
 /** "1500000.00" -> "Rp1.500.000", "25000.50" -> "Rp25.000,50", "-200000" -> "−Rp200.000" */
 export function formatIDR(value, { sign = false } = {}) {
@@ -19,10 +24,10 @@ export function formatIDR(value, { sign = false } = {}) {
   return `${prefix}Rp${body}`
 }
 
-/** Short axis labels: 5800000 -> "Rp5,8 jt" */
+/** Short axis labels: 5800000 -> "Rp5,8 jt" (Indonesian) or "Rp5.8M" (English) */
 export function formatCompactIDR(value) {
   const number = Number(value ?? 0)
-  return `${number < 0 ? '−' : ''}Rp${compactFormat.format(Math.abs(number))}`
+  return `${number < 0 ? '−' : ''}Rp${compactFormats[locale.value].format(Math.abs(number))}`
 }
 
 /**
@@ -74,18 +79,31 @@ function parseISODate(iso) {
   return new Date(year, month - 1, day || 1)
 }
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-const dayFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' })
-const monthFormat = new Intl.DateTimeFormat('en-GB', { month: 'long', year: 'numeric' })
+const DATE_LOCALES = { en: 'en-GB', id: 'id-ID' }
+const formatterCache = new Map()
 
-export const formatDate = (iso) => dateFormat.format(parseISODate(iso))
+function dateFormatter(options) {
+  const key = `${locale.value}:${JSON.stringify(options)}`
+  if (!formatterCache.has(key)) formatterCache.set(key, new Intl.DateTimeFormat(DATE_LOCALES[locale.value], options))
+  return formatterCache.get(key)
+}
+
+const DATE = { day: 'numeric', month: 'short', year: 'numeric' }
+const DAY = { day: 'numeric', month: 'short' }
+const MONTH = { month: 'long', year: 'numeric' }
+
+export const formatDate = (iso) => dateFormatter(DATE).format(parseISODate(iso))
 /** API timestamps are UTC ("2026-11-28T18:55:00Z"); show them in the viewer's local date. */
-export const formatTimestamp = (timestamp) => dateFormat.format(new Date(timestamp))
-export const formatDay = (iso) => dayFormat.format(parseISODate(iso))
-export const monthLabel = (month) => monthFormat.format(parseISODate(month))
+export const formatTimestamp = (timestamp) => dateFormatter(DATE).format(new Date(timestamp))
+export const formatDay = (iso) => dateFormatter(DAY).format(parseISODate(iso))
+export const monthLabel = (month) => dateFormatter(MONTH).format(parseISODate(month))
+
 // Fixed labels: browsers disagree on short month names (e.g. "Sep" vs "Sept").
-const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-export const shortMonthLabel = (month) => SHORT_MONTHS[Number(month.slice(5, 7)) - 1]
+const SHORT_MONTHS = {
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  id: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
+}
+export const shortMonthLabel = (month) => SHORT_MONTHS[locale.value][Number(month.slice(5, 7)) - 1]
 
 function pad(number) {
   return String(number).padStart(2, '0')
@@ -106,9 +124,18 @@ export function shiftMonth(month, delta) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`
 }
 
-export const ACCOUNT_TYPE_LABELS = {
-  bank: 'Bank',
-  cash: 'Cash',
-  e_wallet: 'E-wallet',
-  savings: 'Savings',
+export const ACCOUNT_TYPES = ['bank', 'cash', 'e_wallet', 'savings']
+
+/** Integer hundredths for exact percentage math in the browser: "33.33" -> 3333 */
+export function percentToHundredths(value) {
+  const text = String(value ?? '').trim().replace(',', '.')
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(text)) return null
+  const [whole, fraction = ''] = text.split('.')
+  return Number(whole) * 100 + Number((fraction + '00').slice(0, 2))
+}
+
+export function hundredthsToPercent(value) {
+  const whole = Math.trunc(value / 100)
+  const fraction = Math.abs(value % 100)
+  return fraction ? `${whole}.${String(fraction).padStart(2, '0')}`.replace(/0$/, '') : String(whole)
 }

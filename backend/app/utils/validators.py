@@ -6,7 +6,7 @@ from decimal import Decimal, InvalidOperation
 from flask import request
 from werkzeug.exceptions import BadRequest
 
-from ..constants import ACCOUNT_TYPES, CATEGORY_TYPES, MONEY_MAX
+from ..constants import ACCOUNT_TYPES, BUDGET_BUCKET_KINDS, BUDGET_MAX_BUCKETS, CATEGORY_TYPES, MONEY_MAX
 
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 NAME_MIN, NAME_MAX = 2, 100
@@ -254,3 +254,82 @@ def validate_transaction(data, partial=False):
     if errors:
         raise ValidationError(errors)
     return clean
+
+
+TEMPLATE_PATTERN = re.compile(r"^[a-z0-9_]{1,30}$")
+HUNDRED = Decimal("100.00")
+
+
+def validate_budget_plan(data):
+    """Shape and arithmetic checks. Category ownership/type is checked in the route.
+    Errors use dotted keys such as "buckets.1.percentage" so the UI can point at the exact field."""
+    errors = {}
+
+    template = data.get("template", "custom")
+    if not isinstance(template, str) or not TEMPLATE_PATTERN.match(template):
+        errors["template"] = "Must be a short identifier like 50_30_20 or custom."
+
+    monthly_income = None
+    if data.get("monthly_income") not in (None, ""):
+        monthly_income = parse_money(data["monthly_income"], "monthly_income", errors, allow_zero=False)
+
+    raw_buckets = data.get("buckets")
+    buckets = []
+    if not isinstance(raw_buckets, list) or not raw_buckets:
+        errors["buckets"] = "Add at least one bucket."
+        raw_buckets = []
+    elif len(raw_buckets) > BUDGET_MAX_BUCKETS:
+        errors["buckets"] = f"Use at most {BUDGET_MAX_BUCKETS} buckets."
+        raw_buckets = []
+
+    seen_names, seen_categories = set(), set()
+    for index, raw in enumerate(raw_buckets):
+        prefix = f"buckets.{index}"
+        if not isinstance(raw, dict):
+            errors[prefix] = "Must be an object."
+            continue
+        bucket_errors = {}
+        name = _clean_name(raw, "name", bucket_errors, 50)
+        kind = _choice(raw, "kind", BUDGET_BUCKET_KINDS, bucket_errors)
+        percentage = None
+        if raw.get("percentage") is None:
+            bucket_errors["percentage"] = "This field is required."
+        else:
+            percentage = parse_money(raw["percentage"], "percentage", bucket_errors, allow_zero=False)
+            if percentage is not None and percentage > HUNDRED:
+                bucket_errors["percentage"] = "Must be at most 100."
+                percentage = None
+
+        category_ids = raw.get("category_ids", [])
+        if not isinstance(category_ids, list) or any(
+            isinstance(c, bool) or not isinstance(c, int) or c < 1 for c in category_ids
+        ):
+            bucket_errors["category_ids"] = "Must be a list of category IDs."
+            category_ids = []
+        elif kind == "save" and category_ids:
+            bucket_errors["category_ids"] = "Savings buckets don't track spending categories."
+        else:
+            duplicates = [c for c in category_ids if c in seen_categories]
+            if duplicates or len(set(category_ids)) != len(category_ids):
+                bucket_errors["category_ids"] = "A category can only belong to one bucket."
+            seen_categories.update(category_ids)
+
+        if name and name.lower() in seen_names:
+            bucket_errors["name"] = "Bucket names must be different."
+        if name:
+            seen_names.add(name.lower())
+
+        for field, message in bucket_errors.items():
+            errors[f"{prefix}.{field}"] = message
+        buckets.append(
+            {"name": name, "kind": kind, "percentage": percentage, "category_ids": list(dict.fromkeys(category_ids))}
+        )
+
+    if buckets and not any(key.startswith("buckets.") for key in errors):
+        total = sum((b["percentage"] for b in buckets), Decimal("0"))
+        if total != HUNDRED:
+            errors["buckets"] = f"Percentages must add up to 100 (now {total})."
+
+    if errors:
+        raise ValidationError(errors)
+    return {"template": template, "monthly_income": monthly_income, "buckets": buckets}

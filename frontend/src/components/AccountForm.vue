@@ -2,7 +2,8 @@
 import { reactive, ref, watch } from 'vue'
 
 import { accountsApi } from '@/services/finance'
-import { ACCOUNT_TYPE_LABELS, amountToInput, parseAmountInput } from '@/utils/format'
+import { t } from '@/i18n'
+import { ACCOUNT_TYPES, amountToInput, parseAmountInput } from '@/utils/format'
 
 import AmountInput from './AmountInput.vue'
 import BaseModal from './BaseModal.vue'
@@ -36,7 +37,7 @@ async function submit() {
   formError.value = ''
   const opening = form.opening_balance.trim() === '' ? '0' : parseAmountInput(form.opening_balance)
   if (opening === null) {
-    errors.value = { opening_balance: 'Enter an amount like 1500000 or 1.500.000.' }
+    errors.value = { opening_balance: t('amount.invalid') }
     return
   }
 
@@ -58,35 +59,35 @@ async function submit() {
 <template>
   <BaseModal
     :open="open"
-    :title="account ? 'Edit account' : 'Add account'"
-    description="Opening balance is what the account held before you started tracking it."
+    :title="account ? t('accountForm.editTitle') : t('accountForm.addTitle')"
+    :description="t('accountForm.description')"
     @close="emit('close')"
   >
     <form class="space-y-4" novalidate @submit.prevent="submit">
-      <FormField label="Account name" for="account-name" :error="errors.account_name">
+      <FormField :label="t('accountForm.name')" for="account-name" :error="errors.account_name">
         <input
           id="account-name"
           v-model="form.account_name"
           class="input"
           :class="{ 'input-error': errors.account_name }"
           maxlength="100"
-          placeholder="e.g. BCA, Wallet, GoPay"
+          :placeholder="t('accountForm.namePlaceholder')"
           required
         />
       </FormField>
-      <FormField label="Type" for="account-type" :error="errors.account_type">
+      <FormField :label="t('accountForm.type')" for="account-type" :error="errors.account_type">
         <select id="account-type" v-model="form.account_type" class="input">
-          <option v-for="(label, value) in ACCOUNT_TYPE_LABELS" :key="value" :value="value">{{ label }}</option>
+          <option v-for="value in ACCOUNT_TYPES" :key="value" :value="value">{{ t(`accountTypes.${value}`) }}</option>
         </select>
       </FormField>
-      <FormField label="Opening balance" for="account-opening" :error="errors.opening_balance" hint="Leave empty for Rp0.">
+      <FormField :label="t('accountForm.opening')" for="account-opening" :error="errors.opening_balance" :hint="t('accountForm.openingHint')">
         <AmountInput id="account-opening" v-model="form.opening_balance" :invalid="!!errors.opening_balance" />
       </FormField>
       <p v-if="formError" class="text-sm text-danger" role="alert">{{ formError }}</p>
       <div class="flex justify-end gap-2 pt-2">
-        <button type="button" class="btn-secondary" @click="emit('close')">Cancel</button>
+        <button type="button" class="btn-secondary" @click="emit('close')">{{ t('common.cancel') }}</button>
         <button type="submit" class="btn-primary" :disabled="saving">
-          {{ saving ? 'Saving…' : account ? 'Save changes' : 'Add account' }}
+          {{ saving ? t('common.saving') : account ? t('common.saveChanges') : t('accountForm.submit') }}
         </button>
       </div>
     </form>

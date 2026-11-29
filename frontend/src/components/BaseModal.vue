@@ -2,6 +2,8 @@
 import { X } from 'lucide-vue-next'
 import { nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 
+import { t } from '@/i18n'
+
 const props = defineProps({
   open: { type: Boolean, default: false },
   title: { type: String, required: true },
@@ -65,7 +67,7 @@ onBeforeUnmount(() => {
               <h2 :id="titleId" class="text-lg font-semibold">{{ title }}</h2>
               <p v-if="description" class="text-sm text-muted mt-0.5">{{ description }}</p>
             </div>
-            <button data-close class="icon-btn -mr-2 -mt-1" aria-label="Close" @click="emit('close')">
+            <button data-close class="icon-btn -mr-2 -mt-1" :aria-label="t('common.close')" @click="emit('close')">
               <X class="size-5" />
             </button>
           </header>
