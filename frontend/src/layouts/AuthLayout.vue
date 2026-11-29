@@ -6,20 +6,20 @@ defineProps({ title: { type: String, required: true }, subtitle: { type: String,
 
 // Purely illustrative account split for the brand panel; no amounts are shown.
 const illustration = [
-  { name: 'Bank', width: 46, color: '#338ced' },
-  { name: 'Savings', width: 30, color: '#2fb27f' },
-  { name: 'E-wallet', width: 14, color: '#d28e05' },
-  { name: 'Cash', width: 10, color: '#9887ef' },
+  { name: 'Bank', width: 46, color: '#e7e9ea' },
+  { name: 'Savings', width: 30, color: '#a6abaf' },
+  { name: 'E-wallet', width: 14, color: '#71767b' },
+  { name: 'Cash', width: 10, color: '#3e4144' },
 ]
 </script>
 
 <template>
   <div class="min-h-dvh grid lg:grid-cols-[1fr_minmax(28rem,36rem)]">
-    <section class="hidden lg:flex flex-col justify-between bg-[#0d1524] text-[#e7ecf3] p-12 xl:p-16">
-      <BrandMark size="lg" />
+    <section class="hidden lg:flex flex-col justify-between bg-black text-[#e7e9ea] p-12 xl:p-16 dark:border-r dark:border-line">
+      <BrandMark size="lg" class="dark" />
       <div class="max-w-lg">
         <h1 class="text-5xl xl:text-6xl font-extrabold leading-[1.05] tracking-tight">Take Control of Your Money.</h1>
-        <p class="mt-6 text-lg text-[#95a3b9] leading-relaxed">
+        <p class="mt-6 text-lg text-[#71767b] leading-relaxed">
           Every bank account, wallet and e-wallet in one place. Record what comes in and what goes out, and always know
           where your rupiah went.
         </p>
@@ -32,14 +32,14 @@ const illustration = [
               :style="{ width: `${part.width}%`, background: part.color }"
             />
           </div>
-          <div class="mt-3 flex gap-5 text-sm text-[#95a3b9]">
+          <div class="mt-3 flex gap-5 text-sm text-[#71767b]">
             <span v-for="part in illustration" :key="part.name" class="inline-flex items-center gap-2">
               <span class="size-2 rounded-sm" :style="{ background: part.color }" />{{ part.name }}
             </span>
           </div>
         </div>
       </div>
-      <p class="text-sm text-[#66758d]">Amounts in Indonesian Rupiah.</p>
+      <p class="text-sm text-[#536471]">Amounts in Indonesian Rupiah.</p>
     </section>
 
     <section class="flex flex-col px-6 sm:px-12 py-8 bg-surface">

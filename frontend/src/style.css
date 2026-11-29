@@ -2,44 +2,46 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Light: neutral paper, ink text, emerald accent. */
+/* Light: white surfaces, near-black ink, hairline borders (X-style). */
 :root {
   color-scheme: light;
-  --bg: #f3f5f8;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #eef1f5;
-  --border: #e0e5ec;
-  --text: #111a2b;
-  --muted: #5a677b;
-  --faint: #8a95a6;
-  --accent: #0e9f6e;
-  --accent-strong: #0b8a5f;
-  --accent-soft: #e2f4ec;
+  --surface-2: #f7f9f9;
+  --border: #eff3f4;
+  --border-strong: #cfd9de;
+  --text: #0f1419;
+  --muted: #536471;
+  --faint: #8b98a5;
+  --accent: #0f1419;
+  --accent-strong: #272c30;
+  --accent-soft: #eff3f4;
   --on-accent: #ffffff;
-  --income: #0e9f6e;
-  --expense: #6a4ce2;
-  --danger: #c43c3c;
-  --danger-soft: #fbeaea;
+  --income: #0f1419;
+  --expense: #71767b;
+  --danger: #f4212e;
+  --danger-soft: #fee8ea;
 }
 
-/* Dark: deep navy surfaces (not black), brighter emerald. */
+/* Dark: true black, light-gray ink. */
 .dark {
   color-scheme: dark;
-  --bg: #0d1524;
-  --surface: #131e33;
-  --surface-2: #19263f;
-  --border: #24344f;
-  --text: #e7ecf3;
-  --muted: #95a3b9;
-  --faint: #66758d;
-  --accent: #2fb27f;
-  --accent-strong: #44c992;
-  --accent-soft: rgb(47 178 127 / 0.14);
-  --on-accent: #052a1b;
-  --income: #2fb27f;
-  --expense: #9887ef;
-  --danger: #f07171;
-  --danger-soft: rgb(240 113 113 / 0.12);
+  --bg: #000000;
+  --surface: #000000;
+  --surface-2: #16181c;
+  --border: #2f3336;
+  --border-strong: #333639;
+  --text: #e7e9ea;
+  --muted: #71767b;
+  --faint: #536471;
+  --accent: #eff3f4;
+  --accent-strong: #d7dbdc;
+  --accent-soft: #181919;
+  --on-accent: #0f1419;
+  --income: #e7e9ea;
+  --expense: #71767b;
+  --danger: #f4212e;
+  --danger-soft: rgb(244 33 46 / 0.12);
 }
 
 @theme inline {
@@ -47,6 +49,7 @@
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-line: var(--border);
+  --color-line-strong: var(--border-strong);
   --color-ink: var(--text);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
@@ -58,7 +61,7 @@
   --color-expense: var(--expense);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
-  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 @layer base {
@@ -93,7 +96,7 @@
 }
 
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 h-10 text-sm font-semibold
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-4 h-10 text-[15px] font-bold
     transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer;
 }
 
@@ -102,7 +105,7 @@
 }
 
 @utility btn-secondary {
-  @apply btn bg-surface border border-line text-ink hover:bg-surface-2;
+  @apply btn bg-surface border border-line-strong text-ink hover:bg-surface-2;
 }
 
 @utility btn-ghost {
@@ -114,13 +117,13 @@
 }
 
 @utility icon-btn {
-  @apply inline-flex items-center justify-center size-9 rounded-lg text-muted hover:text-ink hover:bg-surface-2
+  @apply inline-flex items-center justify-center size-9 rounded-full text-muted hover:text-ink hover:bg-surface-2
     transition-colors cursor-pointer;
 }
 
 @utility input {
-  @apply w-full h-10 rounded-lg border border-line bg-surface px-3 text-sm text-ink placeholder:text-faint
-    focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/25;
+  @apply w-full h-10 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-faint
+    focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent;
 }
 
 @utility input-error {

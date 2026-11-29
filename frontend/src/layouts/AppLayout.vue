@@ -38,7 +38,7 @@ async function handleLogout() {
     </header>
     <Transition enter-from-class="opacity-0" enter-active-class="transition" leave-to-class="opacity-0" leave-active-class="transition">
       <div v-if="drawerOpen" class="lg:hidden fixed inset-0 z-40">
-        <div class="absolute inset-0 bg-[#0d1524]/55" @click="drawerOpen = false" />
+        <div class="absolute inset-0 bg-[#5b7083]/40" @click="drawerOpen = false" />
         <aside class="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-surface border-r border-line">
           <button class="icon-btn absolute right-3 top-5" aria-label="Close menu" @click="drawerOpen = false"><X class="size-5" /></button>
           <AppSidebar @navigate="drawerOpen = false" @logout="handleLogout" />

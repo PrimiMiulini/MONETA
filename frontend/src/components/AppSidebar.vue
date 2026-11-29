@@ -25,8 +25,8 @@ const links = [
       <li v-for="link in links" :key="link.name">
         <RouterLink
           :to="{ name: link.name }"
-          class="flex items-center gap-3 rounded-lg px-3 h-10 text-sm font-medium text-muted hover:text-ink hover:bg-surface-2 transition-colors"
-          exact-active-class="!bg-accent-soft !text-accent"
+          class="flex items-center gap-4 rounded-full px-4 h-11 text-[15px] text-muted hover:text-ink hover:bg-surface-2 transition-colors"
+          exact-active-class="!text-ink font-bold"
           @click="emit('navigate')"
         >
           <component :is="link.icon" class="size-[18px]" />
