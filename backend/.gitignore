@@ -1,0 +1,28 @@
+# Virtual environment
+venv/
+.venv/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Test & coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Flask
+instance/
+
+# Logs
+*.log
+
+# Editors / OS
+.idea/
+.DS_Store
+Thumbs.db

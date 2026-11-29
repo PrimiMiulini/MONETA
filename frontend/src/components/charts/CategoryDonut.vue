@@ -1,0 +1,76 @@
+<script setup>
+import { computed } from 'vue'
+import { Doughnut } from 'vue-chartjs'
+
+import { colorForSlot, useChartColors } from '@/composables/chartColors'
+import { formatIDR } from '@/utils/format'
+
+import './setup'
+
+const props = defineProps({
+  items: { type: Array, required: true }, // [{ category_id, name, total, percentage }]
+  total: { type: String, required: true },
+  slots: { type: Map, required: true }, // category_id -> stable color slot
+  label: { type: String, default: 'Total' },
+  stacked: { type: Boolean, default: false }, // chart above the list (for narrow panels)
+})
+
+const colors = useChartColors()
+
+const rows = computed(() =>
+  props.items.map((item) => ({ ...item, color: colorForSlot(colors.value, props.slots.get(item.category_id)) })),
+)
+
+const data = computed(() => ({
+  labels: rows.value.map((row) => row.name),
+  datasets: [
+    {
+      data: rows.value.map((row) => Number(row.total)),
+      backgroundColor: rows.value.map((row) => row.color),
+      borderColor: colors.value.surface,
+      borderWidth: 2,
+      hoverOffset: 4,
+    },
+  ],
+}))
+
+const options = computed(() => ({
+  responsive: true,
+  maintainAspectRatio: false,
+  cutout: '70%',
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      backgroundColor: colors.value.tooltipBg,
+      titleColor: colors.value.tooltipText,
+      bodyColor: colors.value.tooltipText,
+      padding: 10,
+      callbacks: {
+        label: (item) => ` ${formatIDR(item.raw)} (${rows.value[item.dataIndex].percentage}%)`,
+      },
+    },
+  },
+}))
+</script>
+
+<template>
+  <div class="flex flex-col gap-6 items-center" :class="{ 'sm:flex-row': !stacked }">
+    <div class="relative size-44 shrink-0">
+      <Doughnut :data="data" :options="options" role="img" :aria-label="`${label} by category`" />
+      <div class="absolute inset-0 grid place-items-center pointer-events-none text-center">
+        <div>
+          <p class="text-xs text-muted">{{ label }}</p>
+          <p class="text-sm font-bold num">{{ formatIDR(total) }}</p>
+        </div>
+      </div>
+    </div>
+    <ul class="w-full min-w-0 space-y-2.5">
+      <li v-for="row in rows" :key="row.category_id" class="flex items-center gap-2.5 text-sm min-w-0">
+        <span class="size-2.5 rounded-sm shrink-0" :style="{ background: row.color }" aria-hidden="true" />
+        <span class="flex-1 min-w-0 truncate">{{ row.name }}</span>
+        <span class="num text-muted shrink-0">{{ row.percentage }}%</span>
+        <span class="num font-medium shrink-0 text-right min-w-24">{{ formatIDR(row.total) }}</span>
+      </li>
+    </ul>
+  </div>
+</template>
