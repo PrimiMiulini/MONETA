@@ -11,10 +11,9 @@ import LoadingState from '@/components/LoadingState.vue'
 import MonthSwitcher from '@/components/MonthSwitcher.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import TransactionRow from '@/components/TransactionRow.vue'
-import { slotMap } from '@/composables/chartColors'
+import { colorForSlot, slotMap, useChartColors } from '@/composables/chartColors'
 import { useQuickAdd } from '@/composables/useQuickAdd'
 import { t } from '@/i18n'
-import { session } from '@/services/auth'
 import { categoriesApi, dashboardApi, transactionsApi } from '@/services/finance'
 import { currentMonth, formatIDR, monthLabel } from '@/utils/format'
 
@@ -28,8 +27,39 @@ const trend = ref([])
 const recent = ref([])
 const categories = ref([])
 
+const colors = useChartColors()
 const expenseSlots = computed(() => slotMap(categories.value.filter((c) => c.type === 'expense')))
-const firstName = computed(() => session.user?.name?.split(' ')[0] ?? '')
+
+// The category dot: the same hue marks a category in "Where it went" and in the latest list.
+function dotFor(tx) {
+  return tx.type === 'income' ? colors.value.income : colorForSlot(colors.value, expenseSlots.value.get(tx.category.id))
+}
+
+// Compare with the month before, taken from the six-month trend that ends at this month.
+const previous = computed(() => (trend.value.length > 1 ? trend.value[trend.value.length - 2] : null))
+function percentChange(key) {
+  const before = Number(previous.value?.[key] ?? 0)
+  if (!before) return ''
+  const pct = Math.round(((Number(summary.value[key]) - before) / before) * 100)
+  return t('dashboard.vsLastMonth', { change: `${pct > 0 ? '+' : pct < 0 ? '−' : ''}${Math.abs(pct)}%` })
+}
+const stats = computed(() => {
+  if (!summary.value) return []
+  const net = Number(summary.value.net_cash_flow)
+  return [
+    { key: 'income', label: t('common.income'), value: formatIDR(summary.value.income), change: percentChange('income') },
+    { key: 'expense', label: t('common.expenses'), value: formatIDR(summary.value.expense), change: percentChange('expense') },
+    {
+      key: 'net',
+      label: t('common.netCashFlow'),
+      value: formatIDR(net, { sign: true }),
+      negative: net < 0,
+      change: previous.value
+        ? t('dashboard.vsLastMonth', { change: formatIDR(net - Number(previous.value.net_cash_flow), { sign: true }) })
+        : '',
+    },
+  ]
+})
 
 async function load() {
   loading.value = !summary.value
@@ -60,7 +90,7 @@ watch(quick.savedCount, load)
 </script>
 
 <template>
-  <PageHeader :title="firstName ? t('dashboard.greeting', { name: firstName }) : t('nav.dashboard')" :subtitle="t('dashboard.subtitle')">
+  <PageHeader :title="monthLabel(month)">
     <MonthSwitcher v-model="month" />
     <button v-if="summary?.accounts.length" class="btn-primary hidden sm:inline-flex" @click="quick.open()">
       <Plus class="size-4" /> {{ t('dashboard.addTransaction') }}
@@ -86,31 +116,22 @@ watch(quick.savedCount, load)
     <LiquidAssetsHero :accounts="summary.accounts" :total="summary.total_liquid_assets" />
 
     <section class="panel grid sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-line" :aria-label="t('dashboard.cashFlowIn', { month: monthLabel(month) })">
-      <div class="p-5">
-        <p class="text-sm text-muted flex items-center gap-2"><span class="size-2 rounded-full bg-income" />{{ t('dashboard.incomeIn', { month: monthLabel(month) }) }}</p>
-        <p class="text-2xl font-bold num mt-1">{{ formatIDR(summary.income) }}</p>
-      </div>
-      <div class="p-5">
-        <p class="text-sm text-muted flex items-center gap-2"><span class="size-2 rounded-full bg-expense" />{{ t('common.expenses') }}</p>
-        <p class="text-2xl font-bold num mt-1">{{ formatIDR(summary.expense) }}</p>
-      </div>
-      <div class="p-5">
-        <p class="text-sm text-muted">{{ t('common.netCashFlow') }}</p>
-        <p class="text-2xl font-bold num mt-1" :class="Number(summary.net_cash_flow) < 0 ? 'text-danger' : 'text-accent'">
-          {{ formatIDR(summary.net_cash_flow, { sign: true }) }}
-        </p>
+      <div v-for="stat in stats" :key="stat.key" class="p-5">
+        <p class="text-sm text-muted">{{ stat.label }}</p>
+        <p class="text-2xl font-medium num mt-1" :class="{ 'text-danger': stat.negative }">{{ stat.value }}</p>
+        <p v-if="stat.change" class="text-xs text-muted num mt-1">{{ stat.change }}</p>
       </div>
     </section>
 
     <div class="grid lg:grid-cols-5 gap-6">
       <section class="panel p-5 lg:col-span-3 min-w-0" aria-labelledby="trend-title">
-        <h2 id="trend-title" class="font-semibold">{{ t('dashboard.trendTitle') }}</h2>
+        <h2 id="trend-title" class="font-medium">{{ t('dashboard.trendTitle') }}</h2>
         <p class="text-sm text-muted">{{ t('dashboard.trendSubtitle', { month: monthLabel(month) }) }}</p>
         <div class="mt-4"><CashflowChart :months="trend" height="h-64 lg:h-[23rem]" /></div>
       </section>
 
       <section class="panel p-5 lg:col-span-2 min-w-0" aria-labelledby="spend-title">
-        <h2 id="spend-title" class="font-semibold">{{ t('dashboard.spendTitle') }}</h2>
+        <h2 id="spend-title" class="font-medium">{{ t('dashboard.spendTitle') }}</h2>
         <p class="text-sm text-muted">{{ t('dashboard.spendSubtitle', { month: monthLabel(month) }) }}</p>
         <div class="mt-5">
           <CategoryDonut
@@ -130,11 +151,11 @@ watch(quick.savedCount, load)
 
     <section class="panel p-5" aria-labelledby="recent-title">
       <div class="flex items-center justify-between">
-        <h2 id="recent-title" class="font-semibold">{{ t('dashboard.latest', { month: monthLabel(month) }) }}</h2>
-        <RouterLink :to="{ name: 'transactions' }" class="text-sm font-semibold text-accent hover:underline">{{ t('dashboard.allTransactions') }}</RouterLink>
+        <h2 id="recent-title" class="font-medium">{{ t('dashboard.latest', { month: monthLabel(month) }) }}</h2>
+        <RouterLink :to="{ name: 'transactions' }" class="text-sm text-muted hover:text-ink transition-colors">{{ t('dashboard.allTransactions') }}</RouterLink>
       </div>
       <ul v-if="recent.length" class="divide-y divide-line mt-2">
-        <TransactionRow v-for="tx in recent" :key="tx.id" :transaction="tx" />
+        <TransactionRow v-for="tx in recent" :key="tx.id" :transaction="tx" :dot="dotFor(tx)" />
       </ul>
       <EmptyState v-else :title="t('dashboard.nothingTitle')" :text="t('dashboard.nothingText')">
         <template #icon><ReceiptText class="size-5" /></template>

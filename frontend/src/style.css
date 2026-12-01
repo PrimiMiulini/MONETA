@@ -2,46 +2,46 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Light: white surfaces, near-black ink, hairline borders (X-style). */
+/* Graphite ramp. Light: white paper, near-black ink, hairline rules. */
 :root {
   color-scheme: light;
   --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f7f9f9;
-  --border: #eff3f4;
-  --border-strong: #cfd9de;
-  --text: #0f1419;
-  --muted: #536471;
-  --faint: #8b98a5;
-  --accent: #0f1419;
-  --accent-strong: #272c30;
-  --accent-soft: #eff3f4;
+  --surface-2: #f4f4f5;
+  --border: #ececee;
+  --border-strong: #d6d6d9;
+  --text: #141415;
+  --muted: #5c5c63;
+  --faint: #8c8c93;
+  --accent: #141415;
+  --accent-strong: #2b2b2e;
+  --accent-soft: #f4f4f5;
   --on-accent: #ffffff;
-  --income: #0f1419;
-  --expense: #71767b;
-  --danger: #f4212e;
-  --danger-soft: #fee8ea;
+  --income: #141415;
+  --expense: #77777e;
+  --danger: #c93a32;
+  --danger-soft: #fbeceb;
 }
 
-/* Dark: true black, light-gray ink. */
+/* Dark: graphite, not pure black. Depth from surface steps and hairlines. */
 .dark {
   color-scheme: dark;
-  --bg: #000000;
-  --surface: #000000;
-  --surface-2: #16181c;
-  --border: #2f3336;
-  --border-strong: #333639;
-  --text: #e7e9ea;
-  --muted: #71767b;
-  --faint: #536471;
-  --accent: #eff3f4;
-  --accent-strong: #d7dbdc;
-  --accent-soft: #181919;
-  --on-accent: #0f1419;
-  --income: #e7e9ea;
-  --expense: #71767b;
-  --danger: #f4212e;
-  --danger-soft: rgb(244 33 46 / 0.12);
+  --bg: #0f0f10;
+  --surface: #141415;
+  --surface-2: #1d1d1f;
+  --border: #262629;
+  --border-strong: #343438;
+  --text: #ececed;
+  --muted: #909097;
+  --faint: #616167;
+  --accent: #ececed;
+  --accent-strong: #d4d4d7;
+  --accent-soft: #1d1d1f;
+  --on-accent: #141415;
+  --income: #ececed;
+  --expense: #77777e;
+  --danger: #e2564e;
+  --danger-soft: rgb(226 86 78 / 0.12);
 }
 
 @theme inline {
@@ -88,7 +88,6 @@
 
 @utility num {
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.01em;
 }
 
 @utility panel {
@@ -96,7 +95,7 @@
 }
 
 @utility btn {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-4 h-10 text-[15px] font-bold
+  @apply inline-flex items-center justify-center gap-2 rounded-[10px] px-4 h-10 text-sm font-medium
     transition-colors disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer;
 }
 
@@ -117,12 +116,12 @@
 }
 
 @utility icon-btn {
-  @apply inline-flex items-center justify-center size-9 rounded-full text-muted hover:text-ink hover:bg-surface-2
+  @apply inline-flex items-center justify-center size-9 rounded-lg text-muted hover:text-ink hover:bg-surface-2
     transition-colors cursor-pointer;
 }
 
 @utility input {
-  @apply w-full h-10 rounded-md border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-faint
+  @apply w-full h-10 rounded-[10px] border border-line-strong bg-surface px-3 text-sm text-ink placeholder:text-faint
     focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent;
 }
 

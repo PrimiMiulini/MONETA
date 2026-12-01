@@ -20,7 +20,7 @@ const model = defineModel({ type: [String, Number], default: '' })
       class="h-9 px-3.5 rounded-full border text-sm font-medium transition-colors cursor-pointer"
       :class="
         model === option.value
-          ? 'bg-ink text-bg border-ink font-bold'
+          ? 'bg-ink text-bg border-ink font-semibold'
           : invalid
             ? 'border-danger text-ink hover:bg-surface-2'
             : 'border-line-strong text-ink hover:bg-surface-2'

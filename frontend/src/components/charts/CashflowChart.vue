@@ -11,15 +11,23 @@ import './setup'
 const props = defineProps({
   months: { type: Array, required: true }, // [{ month, income, expense, net_cash_flow }]
   height: { type: String, default: 'h-64' },
+  highlightLast: { type: Boolean, default: true }, // the selected month leads, earlier months step back
 })
 
 const colors = useChartColors()
 
+// Earlier months at 40% opacity so the selected month reads first. Within each month, income stays
+// the stronger bar, so the pair still reads the same way.
+function shades(color) {
+  const last = props.months.length - 1
+  return props.months.map((_, i) => (props.highlightLast && i !== last ? `${color}66` : color))
+}
+
 const data = computed(() => ({
   labels: props.months.map((m) => shortMonthLabel(m.month)),
   datasets: [
-    { label: t('common.income'), data: props.months.map((m) => Number(m.income)), backgroundColor: colors.value.income },
-    { label: t('common.expenses'), data: props.months.map((m) => Number(m.expense)), backgroundColor: colors.value.expense },
+    { label: t('common.income'), data: props.months.map((m) => Number(m.income)), backgroundColor: shades(colors.value.income), color: colors.value.income },
+    { label: t('common.expenses'), data: props.months.map((m) => Number(m.expense)), backgroundColor: shades(colors.value.expense), color: colors.value.expense },
   ].map((dataset) => ({
     ...dataset,
     borderRadius: 4,
@@ -36,11 +44,7 @@ const options = computed(() => ({
   maintainAspectRatio: false,
   interaction: { mode: 'index', intersect: false },
   plugins: {
-    legend: {
-      position: 'top',
-      align: 'end',
-      labels: { color: colors.value.axis, boxWidth: 10, boxHeight: 10, useBorderRadius: true, borderRadius: 3 },
-    },
+    legend: { display: false },
     tooltip: {
       backgroundColor: colors.value.tooltipBg,
       titleColor: colors.value.tooltipText,
@@ -55,7 +59,13 @@ const options = computed(() => ({
     },
   },
   scales: {
-    x: { grid: { display: false }, border: { display: false }, ticks: { color: colors.value.axis } },
+    x: {
+      grid: { display: false },
+      border: { display: false },
+      ticks: {
+        color: (ctx) => (props.highlightLast && ctx.index === props.months.length - 1 ? colors.value.income : colors.value.axis),
+      },
+    },
     y: {
       beginAtZero: true,
       border: { display: false },
@@ -67,7 +77,12 @@ const options = computed(() => ({
 </script>
 
 <template>
-  <div class="relative" :class="height">
+  <ul class="flex justify-end gap-4 text-xs text-muted" aria-hidden="true">
+    <li v-for="dataset in data.datasets" :key="dataset.label" class="flex items-center gap-2">
+      <span class="size-2 rounded-full" :style="{ background: dataset.color }" />{{ dataset.label }}
+    </li>
+  </ul>
+  <div class="relative mt-2" :class="height">
     <Bar :data="data" :options="options" :aria-label="t('charts.incomeVsExpenses')" role="img" />
   </div>
 </template>

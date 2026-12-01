@@ -55,7 +55,7 @@ onBeforeUnmount(() => {
       leave-active-class="transition duration-100"
     >
       <div v-if="open" class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6">
-        <div class="absolute inset-0 bg-[#5b7083]/40 backdrop-blur-[2px]" @click="emit('close')" />
+        <div class="absolute inset-0 bg-black/40 backdrop-blur-[2px]" @click="emit('close')" />
         <div
           ref="dialog"
           role="dialog"

@@ -114,7 +114,7 @@ async function handleLogout() {
           role="radio"
           :aria-checked="locale === option.value"
           class="rounded-xl border p-4 text-sm font-medium transition-colors cursor-pointer"
-          :class="locale === option.value ? 'border-accent bg-accent-soft text-accent font-bold' : 'border-line hover:bg-surface-2'"
+          :class="locale === option.value ? 'border-accent bg-accent-soft text-accent font-semibold' : 'border-line hover:bg-surface-2'"
           @click="setLocale(option.value)"
         >
           {{ option.label }}

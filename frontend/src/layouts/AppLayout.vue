@@ -53,9 +53,9 @@ async function handleLogout() {
 </script>
 
 <template>
-  <div class="min-h-dvh lg:pl-64">
+  <div class="min-h-dvh lg:pl-60">
     <!-- Desktop sidebar -->
-    <aside class="hidden lg:block fixed inset-y-0 left-0 w-64 border-r border-line bg-surface">
+    <aside class="hidden lg:block fixed inset-y-0 left-0 w-60 border-r border-line bg-surface">
       <AppSidebar @logout="handleLogout" @add="openQuickAdd" />
     </aside>
 
@@ -67,7 +67,7 @@ async function handleLogout() {
     </header>
     <Transition enter-from-class="opacity-0" enter-active-class="transition" leave-to-class="opacity-0" leave-active-class="transition">
       <div v-if="drawerOpen" class="lg:hidden fixed inset-0 z-40">
-        <div class="absolute inset-0 bg-[#5b7083]/40" @click="drawerOpen = false" />
+        <div class="absolute inset-0 bg-black/40" @click="drawerOpen = false" />
         <aside class="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-surface border-r border-line">
           <button class="icon-btn absolute right-3 top-5" :aria-label="t('nav.closeMenu')" @click="drawerOpen = false"><X class="size-5" /></button>
           <AppSidebar @navigate="drawerOpen = false" @logout="handleLogout" @add="openQuickAdd" />
@@ -75,8 +75,7 @@ async function handleLogout() {
       </div>
     </Transition>
 
-    <main class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-10 pt-6 pb-28 lg:py-10">
-      <div class="hidden lg:flex justify-end items-center gap-2 -mt-4 mb-2"><LanguageSwitch /><ThemeToggle /></div>
+    <main class="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-10 pt-6 pb-28 lg:py-10">
       <RouterView />
     </main>
 

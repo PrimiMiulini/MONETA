@@ -74,7 +74,7 @@ async function submit() {
     </form>
     <p class="text-sm text-muted mt-6">
       {{ t('auth.haveAccount') }}
-      <RouterLink :to="{ name: 'login' }" class="font-semibold text-accent hover:underline">{{ t('auth.logInLink') }}</RouterLink>
+      <RouterLink :to="{ name: 'login' }" class="font-medium text-ink underline underline-offset-2 hover:no-underline">{{ t('auth.logInLink') }}</RouterLink>
     </p>
   </AuthLayout>
 </template>

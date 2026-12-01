@@ -100,7 +100,7 @@ async function confirmDelete() {
   <section v-else class="panel">
     <div class="flex items-baseline justify-between px-5 py-4 border-b border-line">
       <p class="text-sm text-muted">{{ t('accounts.total') }}</p>
-      <p class="text-xl font-bold num">{{ formatIDR(total) }}</p>
+      <p class="text-xl font-semibold num">{{ formatIDR(total) }}</p>
     </div>
     <ul class="divide-y divide-line">
       <li v-for="account in accounts" :key="account.id" class="flex items-center gap-4 px-5 py-4">
@@ -111,7 +111,7 @@ async function confirmDelete() {
             {{ t(`accountTypes.${account.account_type}`) }}. {{ t('accounts.opening') }} <span class="num">{{ formatIDR(account.opening_balance) }}</span>
           </p>
         </div>
-        <p class="font-bold num text-right" :class="{ 'text-danger': Number(account.current_balance) < 0 }">
+        <p class="font-semibold num text-right" :class="{ 'text-danger': Number(account.current_balance) < 0 }">
           {{ formatIDR(account.current_balance) }}
         </p>
         <div class="flex -mr-2">

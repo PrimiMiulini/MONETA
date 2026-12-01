@@ -19,6 +19,12 @@ const props = defineProps({
 
 const colors = useChartColors()
 
+// Whole percents read calmer next to rupiah figures; slivers under 1% stay visible as "<1%".
+function share(value) {
+  const n = Number(value)
+  return n > 0 && n < 1 ? '<1%' : `${Math.round(n)}%`
+}
+
 const rows = computed(() =>
   props.items.map((item) => ({
     ...item,
@@ -52,7 +58,7 @@ const options = computed(() => ({
       bodyColor: colors.value.tooltipText,
       padding: 10,
       callbacks: {
-        label: (item) => ` ${formatIDR(item.raw)} (${rows.value[item.dataIndex].percentage}%)`,
+        label: (item) => ` ${formatIDR(item.raw)} (${share(rows.value[item.dataIndex].percentage)})`,
       },
     },
   },
@@ -66,15 +72,15 @@ const options = computed(() => ({
       <div class="absolute inset-0 grid place-items-center pointer-events-none text-center">
         <div>
           <p class="text-xs text-muted">{{ label }}</p>
-          <p class="text-sm font-bold num">{{ formatIDR(total) }}</p>
+          <p class="text-sm font-medium num">{{ formatIDR(total) }}</p>
         </div>
       </div>
     </div>
-    <ul class="w-full min-w-0 space-y-2.5">
-      <li v-for="row in rows" :key="row.category_id" class="flex items-center gap-2.5 text-sm min-w-0">
-        <span class="size-2.5 rounded-sm shrink-0" :style="{ background: row.color }" aria-hidden="true" />
+    <ul class="w-full min-w-0 space-y-3">
+      <li v-for="row in rows" :key="row.category_id" class="flex items-center gap-3 text-sm min-w-0">
+        <span class="size-2 rounded-full shrink-0" :style="{ background: row.color }" aria-hidden="true" />
         <span class="flex-1 min-w-0 truncate">{{ row.label }}</span>
-        <span class="num text-muted shrink-0">{{ row.percentage }}%</span>
+        <span class="num text-muted shrink-0 text-right w-10">{{ share(row.percentage) }}</span>
         <span class="num font-medium shrink-0 text-right min-w-24">{{ formatIDR(row.total) }}</span>
       </li>
     </ul>

@@ -3,7 +3,7 @@ import { Check, Plus, Trash2 } from 'lucide-vue-next'
 import { computed, reactive, ref } from 'vue'
 
 import { CUSTOM_START, TEMPLATES, bucketsFromTemplate } from '@/budget/templates'
-import { colorForSlot, useChartColors } from '@/composables/chartColors'
+import { colorForStep, useChartColors } from '@/composables/chartColors'
 import { t } from '@/i18n'
 import { categoryName } from '@/i18n/categories'
 import { budgetApi } from '@/services/finance'
@@ -142,7 +142,7 @@ async function submit() {
 <template>
   <form class="space-y-6" novalidate @submit.prevent="submit">
     <section class="panel p-5 space-y-5">
-      <h2 class="font-semibold text-lg">{{ t('budget.editorTitle') }}</h2>
+      <h2 class="font-medium text-lg">{{ t('budget.editorTitle') }}</h2>
       <div class="grid sm:grid-cols-2 gap-4">
         <FormField :label="t('budget.template')" for="budget-template" :hint="t('budget.templateNote')">
           <select id="budget-template" :value="draft.template" class="input" @change="applyTemplate($event.target.value)">
@@ -162,7 +162,7 @@ async function submit() {
 
     <section class="panel p-5" aria-labelledby="pots-title">
       <div class="flex items-center justify-between gap-4">
-        <h2 id="pots-title" class="font-semibold">{{ t('budget.pots') }}</h2>
+        <h2 id="pots-title" class="font-medium">{{ t('budget.pots') }}</h2>
         <p class="text-sm num inline-flex items-center gap-1.5" :class="totalState.ok ? 'text-ink' : 'text-danger'" aria-live="polite">
           <Check v-if="totalState.ok" class="size-4" aria-hidden="true" />
           <span class="font-semibold">{{ t('budget.total', { total: hundredthsToPercent(totalHundredths) }) }}</span>
@@ -170,14 +170,14 @@ async function submit() {
         </p>
       </div>
 
-      <div class="mt-3 flex h-2.5 gap-0.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+      <div class="mt-3 flex h-2 gap-0.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
         <span
           v-for="(bucket, index) in draft.buckets"
           :key="bucket.key"
           class="h-full"
           :style="{
             width: `${Math.min((percentToHundredths(bucket.percentage) ?? 0) / 100, 100)}%`,
-            background: colorForSlot(colors, index),
+            background: colorForStep(colors, index),
           }"
         />
       </div>
@@ -188,7 +188,7 @@ async function submit() {
           :key="bucket.key"
           class="grid grid-cols-[auto_1fr_auto] sm:grid-cols-[auto_1fr_9rem_7rem_auto] gap-3 items-start"
         >
-          <span class="size-2.5 rounded-sm mt-4" :style="{ background: colorForSlot(colors, index) }" aria-hidden="true" />
+          <span class="size-2 rounded-full mt-4" :style="{ background: colorForStep(colors, index) }" aria-hidden="true" />
           <div>
             <label :for="`pot-name-${bucket.key}`" class="sr-only">{{ t('budget.potName') }}</label>
             <input
@@ -248,7 +248,7 @@ async function submit() {
     </section>
 
     <section class="panel p-5" aria-labelledby="map-title">
-      <h2 id="map-title" class="font-semibold">{{ t('budget.mapTitle') }}</h2>
+      <h2 id="map-title" class="font-medium">{{ t('budget.mapTitle') }}</h2>
       <p class="text-sm text-muted mt-0.5 max-w-prose">{{ t('budget.mapText') }}</p>
       <ul class="mt-4 divide-y divide-line">
         <li v-for="category in categories" :key="category.id" class="flex items-center justify-between gap-4 py-2.5">

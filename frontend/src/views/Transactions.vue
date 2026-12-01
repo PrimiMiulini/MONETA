@@ -10,6 +10,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import SegmentedControl from '@/components/SegmentedControl.vue'
 import TransactionForm from '@/components/TransactionForm.vue'
 import TransactionRow from '@/components/TransactionRow.vue'
+import { colorForSlot, slotMap, useChartColors } from '@/composables/chartColors'
 import { useQuickAdd } from '@/composables/useQuickAdd'
 import { useToast } from '@/composables/useToast'
 import { t } from '@/i18n'
@@ -42,6 +43,11 @@ const TYPE_OPTIONS = computed(() => [
 const filterCategories = computed(() =>
   filters.type ? categories.value.filter((c) => c.type === filters.type) : categories.value,
 )
+const colors = useChartColors()
+const expenseSlots = computed(() => slotMap(categories.value.filter((c) => c.type === 'expense')))
+function dotFor(tx) {
+  return tx.type === 'income' ? colors.value.income : colorForSlot(colors.value, expenseSlots.value.get(tx.category.id))
+}
 const hasFilters = computed(() => filters.type || filters.account_id || filters.category_id)
 
 function params() {
@@ -184,7 +190,7 @@ function clearFilters() {
             <td class="px-3 py-3 max-w-64 truncate">{{ tx.description || '—' }}</td>
             <td class="px-3 py-3">
               <span class="inline-flex items-center gap-2">
-                <span class="size-2 rounded-full" :class="tx.type === 'income' ? 'bg-income' : 'bg-expense'" aria-hidden="true" />
+                <span class="size-2 rounded-full shrink-0" :style="{ background: dotFor(tx) }" aria-hidden="true" />
                 {{ categoryName(tx.category) }}
               </span>
             </td>
@@ -209,7 +215,7 @@ function clearFilters() {
 
       <!-- Mobile list -->
       <ul class="md:hidden divide-y divide-line px-4">
-        <TransactionRow v-for="tx in result.transactions" :key="tx.id" :transaction="tx" actions @edit="openEdit(tx)" @delete="deleting = tx" />
+        <TransactionRow v-for="tx in result.transactions" :key="tx.id" :transaction="tx" :dot="dotFor(tx)" actions @edit="openEdit(tx)" @delete="deleting = tx" />
       </ul>
 
       <footer class="flex items-center justify-between gap-4 px-5 py-3 border-t border-line text-sm">

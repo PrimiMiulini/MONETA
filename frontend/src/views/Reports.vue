@@ -80,15 +80,15 @@ watch(useQuickAdd().savedCount, load)
     <section class="panel grid sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-line" :aria-label="t('reports.totals', { range: rangeLabel })">
       <div class="p-5">
         <p class="text-sm text-muted">{{ t('reports.incomeRange', { count: range }) }}</p>
-        <p class="text-2xl font-bold num mt-1">{{ formatIDR(totals.income) }}</p>
+        <p class="text-2xl font-semibold num mt-1">{{ formatIDR(totals.income) }}</p>
       </div>
       <div class="p-5">
         <p class="text-sm text-muted">{{ t('reports.expenseRange', { count: range }) }}</p>
-        <p class="text-2xl font-bold num mt-1">{{ formatIDR(totals.expense) }}</p>
+        <p class="text-2xl font-semibold num mt-1">{{ formatIDR(totals.expense) }}</p>
       </div>
       <div class="p-5">
         <p class="text-sm text-muted">{{ t('common.netCashFlow') }}</p>
-        <p class="text-2xl font-bold num mt-1" :class="Number(totals.net) < 0 ? 'text-danger' : 'text-accent'">
+        <p class="text-2xl font-semibold num mt-1" :class="Number(totals.net) < 0 ? 'text-danger' : 'text-accent'">
           {{ formatIDR(totals.net, { sign: true }) }}
         </p>
       </div>
